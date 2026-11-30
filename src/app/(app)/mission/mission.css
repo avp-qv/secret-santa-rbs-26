@@ -1,0 +1,123 @@
+/* My Mission: spin wheel and gift-tag decoration. Looping effects carry `fx`
+   (see globals.css), so the lights switch, a hidden tab and reduced motion
+   all stop them. Transform and opacity only. */
+
+/* Soft light rays behind the wheel. */
+@keyframes rays-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.wheel-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 228 160 / 0.16) 0deg 7deg, transparent 7deg 18deg);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: rays-turn 80s linear infinite;
+  transition: opacity 600ms var(--ease-out-soft);
+}
+
+/* White flash when the wheel lands. */
+@keyframes wheel-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.wheel-flash {
+  background: radial-gradient(circle, rgb(255 250 230 / 0.95) 0%, rgb(255 214 102 / 0.45) 35%, transparent 65%);
+  animation: wheel-flash 900ms var(--ease-out-soft) forwards;
+}
+
+/* The winning slice glows a few times after landing. */
+@keyframes win-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.win-glow {
+  animation: win-glow 450ms ease-in-out 3;
+}
+
+/* Confetti: burst out, then drift down while turning. */
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * 0.6)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.1), calc(var(--dy) + 110px)) rotate(var(--r)) scale(0.7);
+  }
+}
+.confetti {
+  animation: confetti-burst var(--t, 1400ms) var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+/* A light sweep across a button or the name, with a long pause between passes. */
+@keyframes glint {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  22%,
+  100% {
+    transform: translateX(320%) skewX(-20deg);
+  }
+}
+.glint {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  animation: glint 6s var(--ease-out-soft) infinite;
+  animation-delay: var(--d, 1.2s);
+}
+
+/* Faint diagonal pinstripes on the red tag, like wrapping paper. */
+.tag-paper {
+  background-image:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 14px),
+    radial-gradient(circle at 50% 0%, rgb(255 214 102 / 0.25), transparent 60%);
+}
+
+/* The bow sways a little. */
+@keyframes bow-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.bow-sway {
+  transform-origin: 50% 40%;
+  animation: bow-sway 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-rays,
+  .wheel-flash,
+  .win-glow,
+  .confetti,
+  .glint,
+  .bow-sway {
+    animation: none !important;
+  }
+  .wheel-flash,
+  .confetti,
+  .glint {
+    display: none;
+  }
+}

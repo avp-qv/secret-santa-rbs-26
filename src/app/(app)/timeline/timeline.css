@@ -1,0 +1,288 @@
+/* Timeline page: scroll-driven scenes.
+ *
+ * <ScrollStory> sets, per scene:  --p  0 → 1 as the scene rises into view (its story)
+ *                                  --q  0 → 1 over its whole pass across the screen
+ * and on the story root:           --line (0 → 1, how much of the rope is lit), --line-y (px).
+ * Everything below maps those onto transform/opacity only. The defaults are the
+ * finished state, so the page reads fine without JS and with reduced motion.
+ * Looping bits (flames, steam, rays, twinkles) carry `.fx`, so the lights
+ * switch pauses them and reduced motion removes them (see globals.css). */
+
+.tl-story {
+  --line: 1;
+  --line-y: 0px;
+}
+
+.tl-scene {
+  --p: 1;
+  --q: 0.15;
+  --dir: 1;
+  /* Entrance, finished a little before the scene's own story. */
+  --e: clamp(0, calc(var(--p) * 1.8), 1);
+}
+
+/* ------------------------------------------------------------ rope, lamps and the travelling star */
+.tl-line-fill {
+  transform-origin: top;
+  transform: scaleY(var(--line));
+}
+.tl-lamp {
+  opacity: calc(0.2 + 0.8 * clamp(0, calc((var(--line) - var(--at)) * 25), 1));
+}
+.tl-line-star {
+  opacity: 0;
+  transform: translate(-50%, calc(var(--line-y) - 50%));
+  filter: drop-shadow(0 0 8px rgb(255 214 102 / 0.9));
+}
+.tl-story[data-live] .tl-line-star {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ card, node and art entrance */
+.tl-node {
+  transform: translate(-50%, -50%) scale(calc(0.55 + var(--e) * 0.45));
+}
+.tl-card {
+  opacity: calc(0.15 + var(--e) * 0.85);
+  transform: translateY(calc((1 - var(--e)) * 28px));
+}
+.tl-art {
+  opacity: var(--e);
+  transform: translateY(calc((1 - var(--e)) * 44px)) scale(calc(0.94 + var(--e) * 0.06));
+}
+@media (min-width: 48rem) {
+  /* On wide screens each half slides in from its own side of the rope. */
+  .tl-card {
+    transform: translateX(calc((1 - var(--e)) * -48px * var(--dir)));
+  }
+  .tl-art {
+    transform: translateX(calc((1 - var(--e)) * 48px * var(--dir))) scale(calc(0.94 + var(--e) * 0.06));
+  }
+}
+
+.tl-panel {
+  /* Lets HTML decorations move in units of the panel's width (cqw). */
+  container-type: inline-size;
+}
+
+/* ------------------------------------------------------------ wishlists open: the letter unrolls */
+.tl-scene {
+  --u: clamp(0.06, calc(var(--p) * 1.5), 1);
+}
+.tl-unroll {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(var(--u));
+}
+.tl-roller {
+  transform: translateY(calc((var(--u) - 1) * 122px));
+}
+.tl-heading {
+  opacity: clamp(0, calc((var(--u) - 0.2) * 5), 1);
+}
+.tl-write,
+.tl-bullet {
+  --k: clamp(0, calc(var(--p) * 3.2 - 0.6 - var(--i) * 0.4), 1);
+}
+.tl-write {
+  transform-box: fill-box;
+  transform-origin: left;
+  transform: scaleX(var(--k));
+}
+.tl-bullet {
+  opacity: clamp(0, calc(var(--k) * 6), 1);
+}
+.tl-quill {
+  transform: translateY(calc(clamp(0, calc((var(--p) - 0.2) * 1.25), 1) * 62px - 10px));
+}
+
+/* ------------------------------------------------------------ registration closes: the wish book shuts */
+.tl-book {
+  --b: clamp(0, calc((var(--p) - 0.5) * 2.5), 1);
+  --r: clamp(0, calc((var(--p) - 0.86) * 7), 1);
+  perspective: 700px;
+  /* Once shut, only the right half is the book: slide it back to the middle. */
+  transform: translateX(calc(var(--b) * -25%));
+}
+.tl-book-page {
+  background-color: #fff4d6;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 13px, rgb(107 93 80 / 0.25) 13px 14px);
+  background-position: 0 18px;
+  box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.55);
+}
+.tl-book-cover {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(calc((1 - var(--b)) * -178deg));
+}
+.tl-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tl-face-front {
+  background: linear-gradient(135deg, #b81c21, #7f1013);
+  box-shadow:
+    inset 0 0 0 4px rgb(212 169 79 / 0.55),
+    0 14px 26px -12px rgb(0 0 0 / 0.6);
+}
+.tl-face-back {
+  transform: rotateY(180deg);
+}
+.tl-book-strap {
+  background: linear-gradient(to right, #b98a3a, #d4a94f, #b98a3a);
+  transform-origin: top;
+  transform: scaleY(var(--r));
+}
+.tl-book-lock {
+  opacity: var(--r);
+  transform: translate(-50%, -50%) scale(calc(0.3 + var(--r) * 0.7));
+}
+.tl-letter {
+  --k: clamp(0, calc(var(--p) * 3 - var(--i) * 0.35), 1);
+  opacity: calc(1 - clamp(0, calc((var(--k) - 0.75) * 4), 1));
+  transform: translate(calc(var(--k) * var(--dx)), calc(var(--k) * 28cqw)) rotate(calc((1 - var(--k)) * var(--rot))) scale(calc(1 - var(--k) * 0.5));
+}
+
+/* ------------------------------------------------------------ names drawn: the wheel turns with the scroll */
+.tl-wheel {
+  transform: rotate(calc(var(--q) * 1080deg));
+  will-change: transform;
+}
+.tl-slip {
+  --k: clamp(0, calc((var(--p) - 0.35 - var(--i) * 0.1) * 2.5), 1);
+  opacity: var(--k);
+  transform: translate(-50%, -50%) translate(calc(var(--k) * var(--dx)), calc(var(--k) * var(--dy))) rotate(calc(var(--k) * var(--rot)))
+    scale(calc(0.4 + var(--k) * 0.6));
+}
+
+/* ------------------------------------------------------------ gift exchange: presents arc under the tree */
+.tl-gift {
+  --k: clamp(0, calc(var(--p) * 2.6 - 0.5 - var(--i) * 0.45), 1);
+  opacity: clamp(0, calc(var(--k) * 8), 1);
+  /* (1 - k) slides from the mitten to the spot; k·(1 - k) adds the arc. */
+  transform: translate(calc((1 - var(--k)) * var(--dx)), calc((1 - var(--k)) * var(--dy) - var(--k) * (1 - var(--k)) * 120px));
+}
+.tl-santa {
+  transform: translateX(calc((1 - var(--e)) * 60px));
+}
+.tl-arm {
+  transform-box: view-box;
+  transform-origin: 190px 112px;
+  transform: rotate(calc(var(--p) * 40deg - 20deg));
+}
+
+/* ------------------------------------------------------------ team dinner: cloches lift, candles flicker */
+.tl-cloche,
+.tl-steam {
+  --k: clamp(0, calc(var(--p) * 2.4 - 0.4 - var(--i) * 0.3), 1);
+}
+.tl-cloche {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transform: translateY(calc(var(--k) * -40px)) rotate(calc(var(--k) * 18deg));
+}
+.tl-steam {
+  opacity: calc(var(--k) * 0.75);
+}
+@keyframes tl-waft {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-5px);
+    opacity: 0.4;
+  }
+}
+.tl-waft {
+  animation: tl-waft 2.4s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes tl-flicker {
+  0% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(0.88, 1.12);
+  }
+  70% {
+    transform: scale(1.06, 0.94);
+  }
+  100% {
+    transform: scale(0.95, 1.06);
+  }
+}
+.tl-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tl-flicker 1.3s ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+  filter: drop-shadow(0 0 4px rgb(255 209 102 / 0.9));
+}
+
+/* ------------------------------------------------------------ big reveal: curtains part, the gift opens */
+.tl-curtain {
+  --c: clamp(0, calc(var(--p) * 2 - 0.15), 1);
+}
+.tl-curtain-l {
+  transform: translateX(calc(var(--c) * -128px));
+}
+.tl-curtain-r {
+  transform: translateX(calc(var(--c) * 128px));
+}
+.tl-lid,
+.tl-rise-star {
+  --k: clamp(0, calc((var(--p) - 0.45) * 2.6), 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tl-lid {
+  transform: translate(calc(var(--k) * 36px), calc(var(--k) * -50px)) rotate(calc(var(--k) * 30deg));
+}
+.tl-rise-star {
+  opacity: var(--k);
+  transform: translateY(calc(var(--k) * -40px)) scale(calc(0.2 + var(--k) * 1.1));
+  filter: drop-shadow(0 0 6px rgb(255 214 102 / 0.9));
+}
+.tl-rays-wrap {
+  opacity: clamp(0, calc((var(--p) - 0.5) * 3), 1);
+}
+@keyframes tl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tl-rays {
+  transform-box: view-box;
+  transform-origin: 130px 100px;
+  animation: tl-spin 40s linear infinite;
+}
+.tl-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(clamp(0, calc((var(--p) - 0.6 - var(--i) * 0.04) * 3.5), 1));
+}
+@keyframes tl-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+.tl-twinkle {
+  animation: tl-twinkle 1.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+/* ------------------------------------------------------------ reduced motion: everything finished, nothing scrubs */
+@media (prefers-reduced-motion: reduce) {
+  .tl-scene {
+    --p: 1 !important;
+    --q: 0.15 !important;
+  }
+  .tl-story {
+    --line: 1 !important;
+  }
+  .tl-line-star {
+    display: none;
+  }
+}
