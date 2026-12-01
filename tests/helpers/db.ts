@@ -5,7 +5,9 @@ export const PROBE_PASSWORD = "probe-password-for-tests-only";
 
 export function testOwnerUrl(): string {
   const url = process.env.TEST_DATABASE_OWNER_URL;
-  if (!url) throw new Error("TEST_DATABASE_OWNER_URL is not set (run scripts/db-local.sh init)");
+  if (!url) throw new Error("TEST_DATABASE_OWNER_URL is not set (put it in .env.test.local)");
+  // Second line of defence (vitest.config.mts checks too): the setup drops this database's schema.
+  if (!/test/i.test(new URL(url).pathname)) throw new Error("Refusing to use a database whose name doesn't contain \"test\".");
   return url;
 }
 

@@ -27,7 +27,7 @@ behaviour. This file is the quick hand-over for a new session.
 | 6 | Admin (overview, settings/dates, rules, announcement, drop-out / late-join) | ✅ done |
 | 7 | Dinner voting | ✅ done |
 | 8 | Break-glass emergency access + audit log viewer | ✅ done |
-| 10 | UI polish (Christmas theme, interactive tree, lights, transitions) | ✅ done, **more UI changes requested** |
+| 10 | UI polish (Christmas theme, interactive tree, lights, transitions) | ✅ done; 2026-12-01: Santa loader + blur overlay, admin redesign, timeline polish |
 | — | **Big Reveal page** (admin moves locked → revealed; everyone sees their own Santa; optional full list) | ⏳ not started |
 | 9 | **Hardening** (strict CSP with nonces, log/error leak review, `npm audit`, Playwright e2e + privacy tests, 30-day data retention clean-up) | ⏸ skipped for now at the user's request |
 | 11 | **Deploy** (Vercel + Neon Postgres, production secrets incl. `SANTA_MASTER_KEY` + backup copy, migrations, create admins Sai & Alan) | ⏳ not started |
@@ -104,6 +104,10 @@ tests/unit, tests/db        Vitest (unit + real-Postgres tests); helpers in test
 
 - From Windows tools use `wsl.exe -d OracleLinux_9_5 --exec bash -lc '…'`. **`--exec` is
   required**; without it an outer shell expands `$(…)`.
+- **`.env.local` in this folder points at the Neon database** (the local Postgres cluster
+  belongs to the older `~/Secret_Santa_2026` copy). Don't set up local databases, run
+  migrations or seed data from here. Test only against the user's dev server on 3100.
+  The dev passwords below are out of date; ask the user to log in.
 - `npm run db:start` (private Postgres 16 on port 54329, data in `.pgdata/`), then
   `npm run dev` → http://localhost:3100 (port 3000 is used by another app).
 - The user often runs **their own** dev server on 3100 and edits local data (dates,

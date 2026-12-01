@@ -1,8 +1,16 @@
 "use client";
 
 import { useActionState, type FormEvent } from "react";
-import { Button, FormMessage } from "@/components/ui";
+import { Badge, Button, FormMessage } from "@/components/ui";
 import { personAction, resetPasswordAction, type TempPasswordState } from "./actions";
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 
 type Person = {
   id: string;
@@ -31,7 +39,7 @@ function confirmFirst(message: string) {
 
 export function TempPassword({ username, password }: { username: string; password: string }) {
   return (
-    <div className="basis-full rounded-lg bg-gold/15 p-3 text-sm">
+    <div className="basis-full rounded-2xl border border-gold/40 bg-gold/15 p-3 text-sm">
       Temporary password for @{username}:{" "}
       <code className="rounded bg-white px-2 py-0.5 font-mono text-base select-all">{password}</code>
       <p className="mt-1 text-muted">Share it privately. It is shown only once and must be changed at their next login.</p>
@@ -63,20 +71,28 @@ export function PersonRow({ person, isSelf, stage }: { person: Person; isSelf: b
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-2 px-4 py-3">
-      <div className="mr-auto min-w-48">
-        <p className="font-medium">
-          {person.displayName} {isSelf && <span className="text-muted">(you)</span>}
+    <li className="flex flex-wrap items-center gap-2 px-4 py-3 transition-colors duration-200 hover:bg-cream/50 sm:px-5">
+      <span
+        aria-hidden
+        className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+          person.status === "pending" ? "bg-gold/25 text-gold-ink" : person.status === "active" ? "bg-pine text-cream" : "bg-muted/15 text-muted"
+        }`}
+      >
+        {initials(person.displayName)}
+      </span>
+      <div className="mr-auto min-w-44">
+        <p className="font-bold">
+          {person.displayName} {isSelf && <span className="font-semibold text-muted">(you)</span>}
         </p>
-        <p className="text-sm text-muted">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
           @{person.username}
-          {person.role === "admin" && " · admin"}
-          {person.isRemote && " · remote"}
-          {person.inDraw === true && " · in the draw"}
-          {person.inDraw === false && person.status === "active" && " · not in the draw"}
+          {person.role === "admin" && <Badge tone="green">admin</Badge>}
+          {person.isRemote && <Badge tone="gold">remote</Badge>}
+          {person.inDraw === true && <Badge tone="green">in the draw</Badge>}
+          {person.inDraw === false && person.status === "active" && <Badge tone="red">not in the draw</Badge>}
         </p>
       </div>
-      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyle[person.status]}`}>{person.status}</span>
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${statusStyle[person.status]}`}>{person.status}</span>
 
       {stage === "before" && (
         <>

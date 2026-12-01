@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, type FormEvent } from "react";
-import { Button, FormMessage } from "@/components/ui";
+import { Lock, TriangleAlert } from "lucide-react";
+import { Button, FormMessage, inputClass } from "@/components/ui";
 import type { EventState } from "@/lib/server/event";
 import { drawAction } from "./actions";
 
@@ -51,8 +52,10 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
       </div>
 
       {state === "generated" && (
-        <form action={act} className="max-w-md space-y-2 rounded-xl border border-santa/30 p-4">
-          <p className="font-medium text-santa">Reset the draw</p>
+        <form action={act} className="max-w-lg space-y-2 rounded-2xl border border-santa/30 bg-santa/5 p-4">
+          <p className="flex items-center gap-2 font-bold text-santa">
+            <TriangleAlert className="size-4" aria-hidden /> Danger zone: reset the draw
+          </p>
           <p className="text-sm text-muted">
             Throws the draw away so names can be drawn again.
             {spunCount > 0 && ` ${spunCount} ${spunCount === 1 ? "person has" : "people have"} already seen their Child.`}
@@ -63,7 +66,7 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
               name="confirmation"
               autoComplete="off"
               aria-label="Type RESET to confirm"
-              className="w-32 rounded-lg border border-muted/40 bg-white px-3 py-2"
+              className={`${inputClass} min-h-11 max-w-36`}
             />
             <Button name="op" value="reset" variant="quiet" disabled={pending}>
               Reset
@@ -73,12 +76,15 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
       )}
 
       {state === "locked" && (
-        <p className="text-sm text-muted">
-          The draw is locked for the gift exchange. If it truly has to be redone, request a reset under{" "}
-          <a href="/admin/emergency" className="underline">
-            Emergency access
-          </a>{" "}
-          (needs the other admin&apos;s approval).
+        <p className="flex items-start gap-2 rounded-2xl bg-pine/5 p-3 text-sm text-muted">
+          <Lock className="mt-0.5 size-4 shrink-0 text-pine" aria-hidden />
+          <span>
+            The draw is locked for the gift exchange. If it truly has to be redone, request a reset under{" "}
+            <a href="/admin/emergency" className="font-bold underline">
+              Emergency access
+            </a>{" "}
+            (needs the other admin&apos;s approval).
+          </span>
         </p>
       )}
 

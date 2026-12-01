@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ChevronDown, UserPlus } from "lucide-react";
 import { Button, Field, FormMessage } from "@/components/ui";
 import { createAccountAction, type TempPasswordState } from "./actions";
 import { TempPassword } from "./person-row";
@@ -9,8 +10,14 @@ import { TempPassword } from "./person-row";
 export function CreateAccountForm() {
   const [state, action, pending] = useActionState<TempPasswordState, FormData>(createAccountAction, {});
   return (
-    <details className="rounded-2xl border border-gold/40 bg-paper p-5">
-      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Create an account for someone</summary>
+    <details className="group rounded-3xl border border-gold/35 bg-paper px-5 py-2 shadow-[var(--shadow-soft)] open:pb-5">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 font-bold [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-santa text-white">
+          <UserPlus className="size-4" aria-hidden />
+        </span>
+        <span className="mr-auto">Create an account for someone</span>
+        <ChevronDown className="size-5 text-muted transition duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
       <form action={action} key={JSON.stringify(state.values ?? {})} className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Their name" name="displayName" defaultValue={state.values?.displayName} maxLength={60} required />
         <Field label="Username" name="username" defaultValue={state.values?.username} autoCapitalize="none" spellCheck={false} required />

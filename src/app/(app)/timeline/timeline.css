@@ -11,6 +11,56 @@
 .tl-story {
   --line: 1;
   --line-y: 0px;
+  /* 0 → 1 over the last sliver of the rope: the finale lights up when the star arrives. */
+  --reached: clamp(0, calc((var(--line) - 0.97) * 34), 1);
+}
+
+/* In-page jumps from the stop strip glide instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tl-story) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ------------------------------------------------------------ end of the road */
+.tl-end {
+  transform: translateX(-50%) scale(calc(0.82 + var(--reached) * 0.18));
+}
+.tl-end-glow {
+  opacity: var(--reached);
+}
+.tl-finale {
+  opacity: calc(0.35 + var(--reached) * 0.65);
+  transform: translateY(calc((1 - var(--reached)) * 24px)) scale(calc(0.97 + var(--reached) * 0.03));
+}
+
+/* ------------------------------------------------------------ stop strip and drifting decor */
+.tl-drift {
+  transform: translateY(calc(var(--line-y) * var(--s, 0.2)));
+}
+@keyframes tl-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+/* A soft ring that keeps pulsing out of the "next up" marker (the marker must be positioned). */
+.tl-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-santa);
+  animation: tl-pulse 1.8s var(--ease-out-soft) infinite;
+  pointer-events: none;
+}
+html[data-effects="off"] .tl-pulse::after,
+html[data-hidden] .tl-pulse::after {
+  animation-play-state: paused;
 }
 
 .tl-scene {
@@ -284,5 +334,9 @@
   }
   .tl-line-star {
     display: none;
+  }
+  .tl-pulse::after {
+    animation: none;
+    opacity: 0;
   }
 }

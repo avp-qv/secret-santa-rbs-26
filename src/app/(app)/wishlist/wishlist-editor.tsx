@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState, type FormEvent } from "react";
+import { Select } from "@/components/select";
 import { Badge, Button, FormMessage, inputClass } from "@/components/ui";
 import { PRIORITY_LABELS, type Priority } from "@/lib/wishlist-labels";
 import { addItemAction, deleteItemAction, moveItemAction, updateItemAction } from "./actions";
@@ -10,16 +11,24 @@ type Item = { id: string; text: string; priority: Priority; hidden: boolean };
 
 const PRIORITY_TONE = { 1: "red", 2: "green", 3: "gold" } as const;
 
+const PRIORITY_HINT = { 1: "Top of my list", 2: "I'd be happy to get it", 3: "If my Santa is stuck" } as const;
+const PRIORITY_OPTIONS = ([1, 2, 3] as const).map((p) => ({
+  value: String(p),
+  label: PRIORITY_LABELS[p],
+  hint: PRIORITY_HINT[p],
+}));
+
 type Values = { text?: string; priority?: string };
 
 /**
  * Uncontrolled fields. After a failed submit React resets the form, so the
  * defaults come from what the server echoed back (`values`), then the saved item.
- * Callers key this on `values` so a <select>'s default is re-applied too.
+ * Callers key this on `values` so the priority's default is re-applied too.
  */
 function ItemFields({ item, values }: { item?: Item; values?: Values }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+    // items-end keeps both boxes on one line even if a label wraps.
+    <div className="grid gap-3 sm:grid-cols-[1fr_13rem] sm:items-end">
       <label className="block">
         <span className="mb-1.5 block text-sm font-semibold">Your wish</span>
         <input
@@ -28,18 +37,12 @@ function ItemFields({ item, values }: { item?: Item; values?: Values }) {
           maxLength={200}
           required
           placeholder="e.g. A good paperback thriller"
-          className={`${inputClass} min-h-11`}
+          className={`${inputClass} h-11`}
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">How much do you want it?</span>
-        <select name="priority" defaultValue={values?.priority ?? item?.priority ?? 2} className={`${inputClass} min-h-11 cursor-pointer`}>
-          {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <span className="mb-1.5 block text-sm font-semibold whitespace-nowrap">How much do you want it?</span>
+        <Select name="priority" defaultValue={String(values?.priority ?? item?.priority ?? 2)} options={PRIORITY_OPTIONS} />
       </label>
     </div>
   );

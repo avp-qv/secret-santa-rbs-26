@@ -49,6 +49,11 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* Chrome rings clicked SVG buttons (tree star, presents) via :focus, not
+   :focus-visible. Mouse and touch focus get no ring; the keyboard keeps the gold one. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
 
 ::selection {
   background: rgb(212 169 79 / 0.35);
@@ -75,6 +80,16 @@ body {
 }
 .pop {
   animation: pop-in 260ms var(--ease-spring) both;
+}
+/* <Select> list: a quick scale-and-fade from the field it belongs to. */
+@keyframes select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+.select-pop {
+  animation: select-in 160ms var(--ease-out-soft) both;
 }
 
 /* Bars grow from the left (transform only, no layout work). */
@@ -246,6 +261,152 @@ html[data-effects="off"] .snow-layer {
   display: none;
 }
 
+/* ------------------------------------------------------------------ loader
+   <SantaLoader>: the sleigh flies on the spot while the hills scroll past.
+   It fades in after a short delay so quick loads never flash it. */
+@keyframes ld-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ld-root {
+  animation: ld-appear 420ms var(--ease-out-soft) 180ms both;
+}
+/* <NavigationOverlay>: the old page blurs once a click takes longer than a blink. */
+@keyframes nav-blur-in {
+  from {
+    opacity: 0;
+  }
+}
+.nav-overlay {
+  animation: nav-blur-in 260ms ease-out 140ms both;
+}
+.nav-overlay .ld-root {
+  animation-delay: 200ms;
+}
+@keyframes ld-scroll {
+  to {
+    transform: translateX(-360px);
+  }
+}
+.ld-far {
+  animation: ld-scroll 9s linear infinite;
+}
+.ld-near {
+  animation: ld-scroll 3.6s linear infinite;
+}
+@keyframes ld-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-1.5deg);
+  }
+}
+.ld-team {
+  transform-box: view-box;
+  transform-origin: 180px 120px;
+  animation: ld-bob 1.8s ease-in-out infinite;
+}
+@keyframes ld-gallop {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.ld-deer {
+  animation: ld-gallop 0.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes ld-leg-f {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes ld-leg-b {
+  from {
+    transform: rotate(24deg);
+  }
+  to {
+    transform: rotate(-18deg);
+  }
+}
+.ld-leg-f,
+.ld-leg-b {
+  transform-box: fill-box;
+  animation: 0.3s ease-in-out infinite alternate;
+}
+.ld-leg-f {
+  transform-origin: 0 0;
+  animation-name: ld-leg-f;
+}
+.ld-leg-b {
+  transform-origin: 100% 0;
+  animation-name: ld-leg-b;
+}
+.ld-alt {
+  animation-delay: -0.3s;
+}
+@keyframes ld-nose {
+  50% {
+    filter: drop-shadow(0 0 5px #ff3b3b);
+  }
+}
+.ld-nose {
+  animation: ld-nose 1.2s ease-in-out infinite;
+}
+@keyframes ld-trail {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-46px) scale(0.3);
+  }
+}
+.ld-trail {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ld-trail 0.9s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes ld-star {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ld-star {
+  animation: ld-star 1.8s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+/* Three messages take turns: each is shown for a third of the 7.5 s cycle. */
+@keyframes ld-message {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  5%,
+  28% {
+    opacity: 1;
+    transform: none;
+  }
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.ld-message {
+  opacity: 0;
+  animation: ld-message 7.5s var(--ease-out-soft) infinite;
+  animation-delay: calc(var(--i) * 2.5s);
+}
+
 /* ------------------------------------------------------------------ page transitions
    Each page is wrapped in <ViewTransition enter="page" exit="page">: the old
    page fades up and out, the new one rises in. The header stays put. */
@@ -286,6 +447,7 @@ html[data-effects="off"] .snow-layer {
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .pop,
+  .select-pop,
   .grow-x {
     animation: rise-fade 1ms both;
   }
@@ -298,6 +460,13 @@ html[data-effects="off"] .snow-layer {
   }
   .snow-layer {
     display: none;
+  }
+  /* The loader becomes a still picture; the first message stays. */
+  [class*="ld-"] {
+    animation: none !important;
+  }
+  .ld-message:first-child {
+    opacity: 1;
   }
   ::view-transition-old(.page) {
     animation: 120ms ease-out both vt-fade;

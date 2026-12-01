@@ -254,6 +254,17 @@ registration_open ⇄ registration_closed ──Generate──▶ generated ─�
   without decrypting anything.
 * Server-rendered SVG avoids engine-dependent float output (rounded trig, integer
   hashing), so hydration is stable.
+* Loading (the free-tier database can be slow to wake): there are deliberately **no
+  `loading.tsx` files**, because they would replace the current page. Instead, the `(app)`
+  and admin layouts await nothing and wrap the header and the page in `<Suspense>`, so a
+  first visit shows the shell plus the small `<SantaLoader>` straight away. On link clicks
+  `<NavigationOverlay>` keeps the old page, blurred, with the Santa on top until the new
+  URL renders (20 s safety timeout). Every page still calls its own auth guard.
+* Chrome rings mouse-focused SVG buttons via `:focus`; `globals.css` drops the ring for
+  `:focus:not(:focus-visible)` and keyboard focus keeps the gold ring.
+* Admin area: grouped sticky sidebar, an overview with a stage stepper, "needs your
+  attention" list and grouped count cards (`admin/admin-ui.tsx`), Settings in tabs (one
+  form, one save), People grouped by status.
 3. Dashboard + wishlist ✅
 4. Generation + spin ✅
 5. Messaging ✅

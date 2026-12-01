@@ -1,3 +1,5 @@
+import { Settings } from "lucide-react";
+import { PageHeader } from "@/components/ui";
 import { toIstInput } from "@/lib/ist";
 import { DATE_FIELDS, getSettings, type DateField } from "@/lib/server/admin/settings";
 import { requireAdmin } from "@/lib/server/auth/current-user";
@@ -9,8 +11,8 @@ export default async function SettingsPage() {
   const admin = await requireAdmin();
   const s = await getSettings(admin);
   return (
-    <div className="space-y-4">
-      <h1 className="font-script text-5xl leading-none text-pine">Settings</h1>
+    <>
+      <PageHeader icon={Settings} title="Settings" subtitle="Dates, budget, the announcement banner and the rules everyone sees." />
       <SettingsForm
         defaults={{
           dates: (Object.keys(DATE_FIELDS) as DateField[]).map((key) => ({
@@ -25,6 +27,6 @@ export default async function SettingsPage() {
           announcement: s.announcement,
         }}
       />
-    </div>
+    </>
   );
 }

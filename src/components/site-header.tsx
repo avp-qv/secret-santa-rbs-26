@@ -4,6 +4,40 @@ import { EffectsToggle } from "./festive/effects-toggle";
 import { StringLights, TreeLogo } from "./festive/effects";
 import { MainNav, MobileNav, UserMenu } from "./site-nav";
 
+function Brand() {
+  return (
+    <Link href="/" className="mr-auto inline-flex items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
+      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10">
+        <TreeLogo className="size-7" />
+      </span>
+      <span className="leading-none">
+        <span className="block font-script text-2xl text-cream">Secret Santa</span>
+        <span className="block text-[10px] font-bold tracking-[0.2em] text-gold uppercase">RBS · 2026</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Same bar, without the per-user parts, while the session is still being checked. */
+export function SiteHeaderFallback() {
+  return (
+    <header style={{ viewTransitionName: "site-header" }} className="relative z-40">
+      <div className="bg-gradient-to-b from-pine-deep to-pine text-cream">
+        <div className="relative mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 sm:px-5">
+          <Brand />
+          <span aria-hidden className="hidden gap-2 lg:flex">
+            {[64, 72, 60, 76, 58].map((w, i) => (
+              <span key={i} className="h-9 animate-pulse rounded-xl bg-white/10" style={{ width: w }} />
+            ))}
+          </span>
+          <span aria-hidden className="ml-1 size-10 animate-pulse rounded-xl bg-white/10" />
+        </div>
+      </div>
+      <StringLights className="-mt-1" />
+    </header>
+  );
+}
+
 export function SiteHeader({
   name,
   isAdmin,
@@ -20,15 +54,7 @@ export function SiteHeader({
     <header style={{ viewTransitionName: "site-header" }} className="relative z-40">
       <div className="bg-gradient-to-b from-pine-deep to-pine text-cream">
         <nav aria-label="Main" className="relative mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 sm:px-5">
-          <Link href="/" className="mr-auto inline-flex items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10">
-              <TreeLogo className="size-7" />
-            </span>
-            <span className="leading-none">
-              <span className="block font-script text-2xl text-cream">Secret Santa</span>
-              <span className="block text-[10px] font-bold tracking-[0.2em] text-gold uppercase">RBS · 2026</span>
-            </span>
-          </Link>
+          <Brand />
           <MainNav unread={unread} />
           <div className="ml-1 flex items-center gap-1">
             <EffectsToggle />

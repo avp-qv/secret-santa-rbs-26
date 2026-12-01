@@ -14,7 +14,8 @@ type Progress = { p: number; q: number };
  *   --p  0 → 1 as the scene rises from the bottom edge to the upper third
  *        (its "story": the book closes, presents land, the box opens);
  *   --q  0 → 1 over the whole time it is on screen (for the wheel's spin).
- * The root gets --line (how much of the rope is lit) and --line-y (px).
+ * The root gets --line (how much of the rope is lit) and --line-y (px), measured
+ * on the `[data-rope]` element if there is one.
  *
  * Only scenes near the viewport are measured. All reads happen before all
  * writes in one rAF, and values ease towards their target so wheel spins and
@@ -30,6 +31,8 @@ export function ScrollStory({ children, className = "" }: { children: ReactNode;
     root.dataset.live = ""; // shows the travelling star
 
     const scenes = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]"));
+    // The rope can be shorter than the story (it ends at the finale badge).
+    const rope = root.querySelector<HTMLElement>("[data-rope]") ?? root;
     const current = new Map<HTMLElement, Progress>();
     const visible = new Set<HTMLElement>();
     let line = 0;
@@ -39,7 +42,16 @@ export function ScrollStory({ children, className = "" }: { children: ReactNode;
       p: clamp01((vh - r.top) / (vh * 0.65)),
       q: clamp01((vh - r.top) / (vh + r.height)),
     });
-    const lineTarget = (r: DOMRect, vh: number) => clamp01((vh * 0.55 - r.top) / Math.max(1, r.height));
+    // The rope fills up to a point just below the middle of the screen. Over
+    // the last stretch of the page that point slides down to the rope's end,
+    // so the rope is always full once the page is scrolled to the bottom.
+    const lineTarget = (r: DOMRect, vh: number) => {
+      const base = vh * 0.55;
+      const remaining = Math.max(0, document.documentElement.scrollHeight - window.scrollY - vh);
+      const blend = clamp01(1 - remaining / (vh * 0.6));
+      const endAtBottom = Math.max(base, r.bottom - remaining);
+      return clamp01((base + (endAtBottom - base) * blend - r.top) / Math.max(1, r.height));
+    };
 
     const write = (el: HTMLElement, v: Progress) => {
       el.style.setProperty("--p", v.p.toFixed(4));
@@ -54,7 +66,7 @@ export function ScrollStory({ children, className = "" }: { children: ReactNode;
     // start "unplayed" and nothing animates on load.
     const vh0 = window.innerHeight;
     const rects = scenes.map((el) => el.getBoundingClientRect());
-    const rootRect0 = root.getBoundingClientRect();
+    const rootRect0 = rope.getBoundingClientRect();
     scenes.forEach((el, i) => {
       const v = target(rects[i], vh0);
       current.set(el, v);
@@ -68,7 +80,7 @@ export function ScrollStory({ children, className = "" }: { children: ReactNode;
       const vh = window.innerHeight;
       // Read phase.
       const reads = [...visible].map((el) => [el, el.getBoundingClientRect()] as const);
-      const rootRect = root.getBoundingClientRect();
+      const rootRect = rope.getBoundingClientRect();
       // Write phase.
       let moving = false;
       for (const [el, r] of reads) {

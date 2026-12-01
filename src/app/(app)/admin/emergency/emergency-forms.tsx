@@ -1,11 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Button, FormMessage } from "@/components/ui";
+import { Select } from "@/components/select";
+import { Button, FormMessage, inputClass } from "@/components/ui";
 import { decideAction, emergencyResetAction, requestAccessAction, viewAction, type RevealState } from "./actions";
-
-const inputClass =
-  "w-full rounded-lg border border-muted/40 bg-white px-3 py-2 outline-none focus:border-pine focus:ring-2 focus:ring-pine/30";
 
 export function RequestForm({ people, phrase, canReset }: { people: { id: string; name: string }[]; phrase: string; canReset: boolean }) {
   const [state, action, pending] = useActionState(requestAccessAction, {});
@@ -31,14 +29,7 @@ export function RequestForm({ people, phrase, canReset }: { people: { id: string
       </fieldset>
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Person</span>
-        <select name="targetId" defaultValue={v?.targetId ?? ""} className={inputClass}>
-          <option value="">Choose…</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select name="targetId" defaultValue={v?.targetId ?? ""} options={people.map((p) => ({ value: p.id, label: p.name }))} />
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Reason (recorded in the audit log)</span>
