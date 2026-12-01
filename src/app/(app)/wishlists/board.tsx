@@ -1,8 +1,10 @@
 "use client";
 
-import { Lock, LockOpen, Search, Plane } from "lucide-react";
-import { useActionState, useDeferredValue, useState, type FormEvent } from "react";
+import { EyeOff, Lock, LockOpen, Search, Plane } from "lucide-react";
+import { useActionState, useDeferredValue, useState } from "react";
+import { ConfirmForm, type ConfirmOptions } from "@/components/confirm-form";
 import { Badge, Button, FormMessage, inputClass } from "@/components/ui";
+import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS, type Priority } from "@/lib/wishlist-labels";
 import { setItemHiddenAction, setWishlistLockedAction } from "./actions";
 
@@ -11,7 +13,7 @@ type Entry = {
   displayName: string;
   isRemote: boolean;
   isMe: boolean;
-  items: { id: string; text: string; priority: Priority; hidden: boolean }[];
+  items: { id: string; text: string; priority: Priority; links: string[]; note: string | null; hidden: boolean }[];
 };
 
 const PRIORITY_TONE = { 1: "red", 2: "green", 3: "gold" } as const;
@@ -19,36 +21,35 @@ const AVATAR = ["bg-santa text-white", "bg-pine text-cream", "bg-gold text-pine-
 
 export function LockToggle({ locked }: { locked: boolean }) {
   const [state, action, pending] = useActionState(setWishlistLockedAction, {});
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    const msg = locked ? "Unlock wishlists so everyone can edit again?" : "Lock all wishlists? Nobody will be able to edit theirs.";
-    if (!window.confirm(msg)) e.preventDefault();
-  };
+  const confirm: ConfirmOptions = locked
+    ? { title: "Unlock wishlists?", message: "Everyone will be able to edit their wishes again.", confirmLabel: "Unlock", tone: "default", icon: LockOpen }
+    : { title: "Lock all wishlists?", message: "Nobody will be able to add, edit or delete wishes until you unlock them.", confirmLabel: "Lock wishlists", icon: Lock };
   return (
-    <form action={action} onSubmit={onSubmit} className="flex items-center gap-3">
+    <ConfirmForm action={action} confirm={confirm} className="flex items-center gap-3">
       <input type="hidden" name="locked" value={String(!locked)} />
       <Button type="submit" variant="quiet" disabled={pending}>
         {locked ? <LockOpen className="size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />}
         {locked ? "Unlock wishlists" : "Lock wishlists"}
       </Button>
       <FormMessage error={state.error} />
-    </form>
+    </ConfirmForm>
   );
 }
 
 function HideToggle({ itemId, hidden }: { itemId: string; hidden: boolean }) {
   const [state, action, pending] = useActionState(setItemHiddenAction, {});
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    if (!hidden && !window.confirm("Hide this item from everyone? The owner will see it was hidden.")) e.preventDefault();
-  };
+  const confirm: ConfirmOptions | null = hidden
+    ? null
+    : { title: "Hide this wish?", message: "It disappears for everyone else. The owner will see that an admin hid it.", confirmLabel: "Hide wish", icon: EyeOff };
   return (
-    <form action={action} onSubmit={onSubmit} className="inline">
+    <ConfirmForm action={action} confirm={confirm} className="inline">
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="hidden" value={String(!hidden)} />
       <button type="submit" disabled={pending} className="cursor-pointer text-xs font-bold text-muted underline decoration-dotted hover:text-santa">
         {hidden ? "Unhide" : "Hide"}
       </button>
       {state.error && <span className="ml-2 text-xs text-santa">{state.error}</span>}
-    </form>
+    </ConfirmForm>
   );
 }
 
@@ -105,12 +106,14 @@ export function Board({ entries, isAdmin }: { entries: Entry[]; isAdmin: boolean
                 <ol className="mt-4 space-y-2">
                   {p.items.map((item) => (
                     <li key={item.id} className={`rounded-2xl bg-white px-3 py-2.5 ${item.hidden ? "opacity-60" : ""}`}>
-                      <p className="font-semibold break-words">{item.text}</p>
+                      <WishText text={item.text} />
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                         <Badge tone={PRIORITY_TONE[item.priority]}>{PRIORITY_LABELS[item.priority]}</Badge>
                         {item.hidden && <span className="text-xs font-bold text-santa">Hidden by an admin</span>}
                         {isAdmin && <HideToggle itemId={item.id} hidden={item.hidden} />}
                       </div>
+                      <WishLinks links={item.links} />
+                      <WishNote note={item.note} />
                     </li>
                   ))}
                 </ol>

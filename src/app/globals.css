@@ -442,9 +442,24 @@ html[data-effects="off"] .snow-layer {
   animation: none;
 }
 
+/* ConfirmForm's dialog: the page dims and softens behind it. */
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.confirm-dialog::backdrop {
+  background: rgb(18 36 27 / 0.45);
+  backdrop-filter: blur(3px);
+  animation: backdrop-in 220ms var(--ease-out-soft) both;
+}
+
 /* ------------------------------------------------------------------ reduced motion
    Keep gentle fades, drop movement and all looping decoration. */
 @media (prefers-reduced-motion: reduce) {
+  .confirm-dialog::backdrop {
+    animation: none;
+  }
   .rise,
   .pop,
   .select-pop,

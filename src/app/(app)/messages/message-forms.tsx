@@ -1,7 +1,8 @@
 "use client";
 
 import { Flag, Send } from "lucide-react";
-import { useActionState, type FormEvent } from "react";
+import { useActionState } from "react";
+import { ConfirmForm } from "@/components/confirm-form";
 import { Button, FormMessage, inputClass } from "@/components/ui";
 import type { MessageQuota } from "@/lib/server/messages";
 import { reportMessageAction, sendMessageAction } from "./actions";
@@ -52,23 +53,24 @@ export function ComposeForm({ to, quota }: { to: "santa" | "child"; quota: Messa
 
 export function ReportButton({ messageId }: { messageId: string }) {
   const [state, action, pending] = useActionState(reportMessageAction, {});
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    const reason = window.prompt("Report this message to the admins? You can add a short reason (optional).");
-    if (reason === null) {
-      e.preventDefault();
-      return;
-    }
-    (e.currentTarget.elements.namedItem("reason") as HTMLInputElement).value = reason;
-  };
   if (state.success) return <span className="pop text-xs font-bold text-pine">{state.success}</span>;
   return (
-    <form action={action} onSubmit={onSubmit} className="inline">
+    <ConfirmForm
+      action={action}
+      confirm={{
+        title: "Report this message?",
+        message: "The admins will review it and can hide it.",
+        confirmLabel: "Report",
+        icon: Flag,
+        textInput: { field: "reason", label: "Reason", placeholder: "e.g. It's rude or gives away who I am", maxLength: 500 },
+      }}
+      className="inline"
+    >
       <input type="hidden" name="messageId" value={messageId} />
-      <input type="hidden" name="reason" />
       <button type="submit" disabled={pending} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-muted transition hover:text-santa">
         <Flag className="size-3" aria-hidden /> Report
       </button>
       {state.error && <span className="ml-2 text-xs text-santa">{state.error}</span>}
-    </form>
+    </ConfirmForm>
   );
 }

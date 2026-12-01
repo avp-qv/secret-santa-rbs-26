@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
+import { ConfirmForm } from "@/components/confirm-form";
 import { Select } from "@/components/select";
 import { Button, FormMessage, inputClass as baseInput } from "@/components/ui";
 import type { Poll } from "@/lib/server/polls";
@@ -55,9 +56,10 @@ export function OptionRow({ poll, option, votes }: { poll: Poll; option: { id: s
     return result;
   }, {});
   const [removed, remove, removing] = useActionState(removeOptionAction, {});
-  const confirmRemove = (e: FormEvent<HTMLFormElement>) => {
-    const msg = votes > 0 ? `Remove “${option.label}”? Its ${votes} vote(s) will be cleared.` : `Remove “${option.label}”?`;
-    if (!window.confirm(msg)) e.preventDefault();
+  const confirmRemove = {
+    title: `Remove “${option.label}”?`,
+    message: votes > 0 ? `Its ${votes} vote${votes === 1 ? "" : "s"} will be cleared, and those people can vote again.` : "Nobody has voted for it yet.",
+    confirmLabel: "Remove option",
   };
 
   if (editing) {
@@ -94,13 +96,13 @@ export function OptionRow({ poll, option, votes }: { poll: Poll; option: { id: s
       <Button type="button" variant="quiet" onClick={() => setEditing(true)}>
         Edit
       </Button>
-      <form action={remove} onSubmit={confirmRemove}>
+      <ConfirmForm action={remove} confirm={confirmRemove}>
         <input type="hidden" name="poll" value={poll} />
         <input type="hidden" name="optionId" value={option.id} />
         <Button type="submit" variant="quiet" disabled={removing}>
           Remove
         </Button>
-      </form>
+      </ConfirmForm>
       {removed.error && (
         <div className="basis-full">
           <FormMessage error={removed.error} />

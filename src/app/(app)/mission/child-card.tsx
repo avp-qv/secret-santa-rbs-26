@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Building2, Eye, EyeOff, Gift, Heart, MessagesSquare, Plane, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Badge, buttonClass } from "@/components/ui";
+import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS } from "@/lib/wishlist-labels";
 import type { ChildView } from "@/lib/server/draw/mission";
 import { Bow, Flourish, Holly } from "./festive-bits";
@@ -99,7 +100,8 @@ export function ChildCard({ child, startHidden }: { child: ChildView; startHidde
           </p>
         )}
 
-        <div className={blur} aria-hidden={hidden}>
+        {/* inert: while blurred, the shop links can't be tabbed to or clicked. */}
+        <div className={blur} aria-hidden={hidden} inert={hidden}>
           <h2 className="flex items-center gap-2 font-script text-3xl text-pine">
             <Gift className="size-5 text-santa" aria-hidden /> Their wishlist
           </h2>
@@ -112,14 +114,22 @@ export function ChildCard({ child, startHidden }: { child: ChildView; startHidde
               {child.items.map((item, i) => (
                 <li
                   key={item.id}
-                  className="rise flex flex-wrap items-center gap-3 rounded-2xl border border-gold/30 bg-white px-4 py-3 transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]"
+                  className="rise flex items-start gap-3 rounded-2xl border border-gold/30 bg-white px-4 py-3 transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]"
                   style={{ "--i": i + 3 } as React.CSSProperties}
                 >
                   <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold/40 to-gold/15 font-script text-xl text-gold-ink ring-1 ring-gold/50">
                     {i + 1}
                   </span>
-                  <span className="min-w-0 flex-1 font-semibold break-words">{item.text}</span>
-                  <Badge tone={PRIORITY_TONE[item.priority]}>{PRIORITY_LABELS[item.priority]}</Badge>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                      <WishText text={item.text} className="min-w-0 flex-1 pt-1" />
+                      <Badge tone={PRIORITY_TONE[item.priority]} className="mt-1">
+                        {PRIORITY_LABELS[item.priority]}
+                      </Badge>
+                    </div>
+                    <WishLinks links={item.links} />
+                    <WishNote note={item.note} />
+                  </div>
                 </li>
               ))}
             </ol>

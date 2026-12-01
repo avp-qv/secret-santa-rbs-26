@@ -6,8 +6,9 @@ import type { SessionUser } from "./auth/sessions";
 import { db } from "./db";
 import { UserError } from "./errors";
 import { assertAdmin, assertMember } from "./guards";
-import { singleLine } from "./text";
+import { multiLine, singleLine } from "./text";
 import { PRIORITY_LABELS, type Priority } from "../wishlist-labels";
+import { MAX_LINKS, MAX_NOTE, normaliseLink } from "../wishlist-links";
 
 export const MAX_ITEMS = 3;
 
@@ -17,6 +18,9 @@ export type WishlistItem = {
   id: string;
   text: string;
   priority: Priority;
+  /** Optional shop links (http/https only), e.g. the same item on two sites. */
+  links: string[];
+  note: string | null;
   hidden: boolean;
 };
 
@@ -39,13 +43,35 @@ const itemSchema = z.object({
     .number()
     .int()
     .refine((n) => n in PRIORITY_LABELS, "Pick a priority."),
+  links: z
+    .array(z.unknown())
+    .optional()
+    .transform((xs = []) => xs.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean))
+    .pipe(z.array(z.string()).max(MAX_LINKS, `Add up to ${MAX_LINKS} links.`))
+    .transform((xs, ctx) => {
+      const out: string[] = [];
+      for (const x of xs) {
+        const href = normaliseLink(x);
+        if (!href) {
+          ctx.addIssue({ code: "custom", message: "One of the links doesn't look right. Paste the full web address, like https://www.nike.com/…" });
+          return z.NEVER;
+        }
+        if (!out.includes(href)) out.push(href);
+      }
+      return out;
+    }),
+  note: z
+    .unknown()
+    .transform((x) => (typeof x === "string" ? multiLine(x) : ""))
+    .pipe(z.string().max(MAX_NOTE, `Keep the note under ${MAX_NOTE} characters.`))
+    .transform((s) => s || null),
 });
 
-// No price field: the admins set one budget for everyone.
-export type ItemInput = { text: unknown; priority: unknown };
+// No price field: the admins set one budget for everyone. Links and note are optional.
+export type ItemInput = { text: unknown; priority: unknown; links?: unknown[]; note?: unknown };
 
 function parseItem(input: ItemInput) {
-  const parsed = itemSchema.safeParse(input);
+  const parsed = itemSchema.safeParse({ ...input, links: input.links ?? [], note: input.note ?? null });
   if (!parsed.success) throw new UserError(parsed.error.issues[0]?.message ?? "Invalid item.");
   return parsed.data;
 }
@@ -63,7 +89,7 @@ async function assertEditable(tx: postgres.TransactionSql): Promise<void> {
 }
 
 const itemColumns = (sql: postgres.Sql | postgres.TransactionSql) => sql`
-  id, text, priority, (hidden_by_admin_at IS NOT NULL) AS hidden`;
+  id, text, priority, links, note, (hidden_by_admin_at IS NOT NULL) AS hidden`;
 
 export async function listMyItems(user: SessionUser): Promise<WishlistItem[]> {
   assertMember(user);
@@ -85,8 +111,8 @@ export async function addItem(user: SessionUser, input: ItemInput): Promise<void
       FROM wishlist_items WHERE owner_id = ${user.id}`;
     if (n >= MAX_ITEMS) throw new UserError(`You can have up to ${MAX_ITEMS} wishes.`);
     await tx`
-      INSERT INTO wishlist_items (owner_id, text, priority, sort_order)
-      VALUES (${user.id}, ${item.text}, ${item.priority}, ${next})`;
+      INSERT INTO wishlist_items (owner_id, text, priority, links, note, sort_order)
+      VALUES (${user.id}, ${item.text}, ${item.priority}, ${item.links}::text[], ${item.note}, ${next})`;
   });
 }
 
@@ -98,7 +124,7 @@ export async function updateItem(user: SessionUser, itemId: unknown, input: Item
     await assertEditable(tx);
     const updated = await tx`
       UPDATE wishlist_items
-      SET text = ${item.text}, priority = ${item.priority}
+      SET text = ${item.text}, priority = ${item.priority}, links = ${item.links}::text[], note = ${item.note}
       WHERE id = ${id} AND owner_id = ${user.id}`;
     if (updated.count === 0) throw new UserError(NOT_FOUND);
   });
@@ -155,11 +181,13 @@ export async function listBoard(viewer: SessionUser): Promise<BoardEntry[]> {
       id: string | null;
       text: string | null;
       priority: Priority | null;
+      links: string[] | null;
+      note: string | null;
       hidden: boolean | null;
     }[]
   >`
     SELECT u.id AS user_id, u.username, u.display_name, u.is_remote,
-           w.id, w.text, w.priority, (w.hidden_by_admin_at IS NOT NULL) AS hidden
+           w.id, w.text, w.priority, w.links, w.note, (w.hidden_by_admin_at IS NOT NULL) AS hidden
     FROM users u
     LEFT JOIN wishlist_items w
       ON w.owner_id = u.id
@@ -175,7 +203,7 @@ export async function listBoard(viewer: SessionUser): Promise<BoardEntry[]> {
       byUser.set(r.user_id, entry);
     }
     if (r.id) {
-      entry.items.push({ id: r.id, text: r.text!, priority: r.priority!, hidden: r.hidden! });
+      entry.items.push({ id: r.id, text: r.text!, priority: r.priority!, links: r.links!, note: r.note, hidden: r.hidden! });
     }
   }
   return [...byUser.values()];

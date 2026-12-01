@@ -54,6 +54,31 @@ describe("my wishlist", () => {
     expect(await listMyItems(me)).toHaveLength(0);
   });
 
+  it("stores optional shop links and a note, and clears them on edit", async () => {
+    const me = await makeUser(owner);
+    await addItem(me, {
+      ...idea("Running shoes"),
+      links: ["https://www.nike.com/in/shoe", "", "puma.com/shoe", "https://www.nike.com/in/shoe"],
+      note: "  Size 9.\r\n\r\n\r\nAny colour  ",
+    });
+    const [item] = await listMyItems(me);
+    expect(item).toMatchObject({ links: ["https://www.nike.com/in/shoe", "https://puma.com/shoe"], note: "Size 9.\n\nAny colour" });
+
+    await updateItem(me, item.id, { ...idea("Running shoes"), links: [null, ""], note: "   " });
+    expect(await listMyItems(me)).toMatchObject([{ links: [], note: null }]);
+
+    await addItem(me, idea("No extras"));
+    expect((await listMyItems(me))[1]).toMatchObject({ links: [], note: null });
+  });
+
+  it("validates links and notes", async () => {
+    const me = await makeUser(owner);
+    await expect(addItem(me, { ...idea("A"), links: ["javascript:alert(1)"] })).rejects.toThrow(/doesn't look right/);
+    await expect(addItem(me, { ...idea("A"), links: ["a.com", "b.com", "c.com", "d.com"] })).rejects.toThrow(/up to 3 links/);
+    await expect(addItem(me, { ...idea("A"), note: "x".repeat(501) })).rejects.toThrow(/500 characters/);
+    expect(await listMyItems(me)).toHaveLength(0);
+  });
+
   it(`allows at most ${MAX_ITEMS} items, even with concurrent adds`, async () => {
     const me = await makeUser(owner);
     const results = await Promise.allSettled(Array.from({ length: MAX_ITEMS + 5 }, (_, i) => addItem(me, idea(`Idea ${i}`))));

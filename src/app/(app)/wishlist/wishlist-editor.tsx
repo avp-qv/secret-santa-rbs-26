@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronDown, ChevronUp, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
-import { useActionState, useState, type FormEvent } from "react";
+import { ChevronDown, ChevronUp, EyeOff, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useActionState, useState } from "react";
+import { ConfirmForm } from "@/components/confirm-form";
 import { Select } from "@/components/select";
 import { Badge, Button, FormMessage, inputClass } from "@/components/ui";
+import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS, type Priority } from "@/lib/wishlist-labels";
+import { MAX_LINKS, MAX_NOTE } from "@/lib/wishlist-links";
 import { addItemAction, deleteItemAction, moveItemAction, updateItemAction } from "./actions";
 
-type Item = { id: string; text: string; priority: Priority; hidden: boolean };
+type Item = { id: string; text: string; priority: Priority; links: string[]; note: string | null; hidden: boolean };
 
 const PRIORITY_TONE = { 1: "red", 2: "green", 3: "gold" } as const;
 
@@ -18,7 +21,58 @@ const PRIORITY_OPTIONS = ([1, 2, 3] as const).map((p) => ({
   hint: PRIORITY_HINT[p],
 }));
 
-type Values = { text?: string; priority?: string };
+type Values = Record<string, string | undefined>;
+
+/** Up to MAX_LINKS link boxes, named link1…; empty boxes are ignored by the server. */
+function LinkFields({ defaults }: { defaults: string[] }) {
+  const [rows, setRows] = useState(() => (defaults.length ? defaults : [""]).map((value, key) => ({ key, value })));
+  const addRow = () => setRows((rs) => [...rs, { key: Math.max(...rs.map((r) => r.key)) + 1, value: "" }]);
+
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1.5 text-sm font-semibold">
+        Where to buy it <span className="font-normal text-muted">(optional)</span>
+      </legend>
+      <p className="-mt-1 mb-2 text-xs text-muted">
+        Paste up to {MAX_LINKS} shop links, e.g. the same shoes on Nike and Puma. Your Santa can pick whichever they like.
+      </p>
+      {rows.map((r, i) => (
+        <div key={r.key} className="pop flex items-center gap-2">
+          <label className="relative block flex-1">
+            <span className="sr-only">Link {i + 1}</span>
+            <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              name={`link${i + 1}`}
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              defaultValue={r.value}
+              maxLength={2000}
+              placeholder="https://…"
+              className={`${inputClass} h-11 pl-10`}
+            />
+          </label>
+          {rows.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
+              className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted transition duration-200 ease-out-soft hover:bg-cream hover:text-santa active:scale-90"
+              aria-label={`Remove link ${i + 1}`}
+              title="Remove link"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+      ))}
+      {rows.length < MAX_LINKS && (
+        <Button type="button" variant="quiet" size="sm" onClick={addRow}>
+          <Plus className="size-4" aria-hidden /> Add another link
+        </Button>
+      )}
+    </fieldset>
+  );
+}
 
 /**
  * Uncontrolled fields. After a failed submit React resets the form, so the
@@ -26,33 +80,57 @@ type Values = { text?: string; priority?: string };
  * Callers key this on `values` so the priority's default is re-applied too.
  */
 function ItemFields({ item, values }: { item?: Item; values?: Values }) {
+  const links = values
+    ? Array.from({ length: MAX_LINKS }, (_, i) => values[`link${i + 1}`] ?? "").filter(Boolean)
+    : (item?.links ?? []);
   return (
-    // items-end keeps both boxes on one line even if a label wraps.
-    <div className="grid gap-3 sm:grid-cols-[1fr_13rem] sm:items-end">
+    <div className="space-y-4">
+      {/* items-end keeps both boxes on one line even if a label wraps. */}
+      <div className="grid gap-3 sm:grid-cols-[1fr_13rem] sm:items-end">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold">Your wish</span>
+          <input
+            name="text"
+            defaultValue={values?.text ?? item?.text}
+            maxLength={200}
+            required
+            placeholder="e.g. Running shoes, size 9"
+            className={`${inputClass} h-11`}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold whitespace-nowrap">How much do you want it?</span>
+          <Select name="priority" defaultValue={String(values?.priority ?? item?.priority ?? 2)} options={PRIORITY_OPTIONS} />
+        </label>
+      </div>
+      <LinkFields defaults={links} />
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">Your wish</span>
-        <input
-          name="text"
-          defaultValue={values?.text ?? item?.text}
-          maxLength={200}
-          required
-          placeholder="e.g. A good paperback thriller"
-          className={`${inputClass} h-11`}
+        <span className="mb-1.5 block text-sm font-semibold">
+          Note for your Santa <span className="font-normal text-muted">(optional)</span>
+        </span>
+        <textarea
+          name="note"
+          defaultValue={values?.note ?? item?.note ?? ""}
+          maxLength={MAX_NOTE}
+          rows={2}
+          placeholder="e.g. Any colour except white. Either brand is fine!"
+          className={`${inputClass} resize-y`}
         />
-      </label>
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold whitespace-nowrap">How much do you want it?</span>
-        <Select name="priority" defaultValue={String(values?.priority ?? item?.priority ?? 2)} options={PRIORITY_OPTIONS} />
       </label>
     </div>
   );
 }
 
 export function AddItemForm() {
-  const [state, action, pending] = useActionState(addItemAction, {});
+  // `round` remounts the fields after every submit: an error brings back what
+  // was typed, a success starts over with one empty link box.
+  type State = Awaited<ReturnType<typeof addItemAction>> & { round?: number };
+  const [state, action, pending] = useActionState(async (prev: State, form: FormData): Promise<State> => {
+    return { ...(await addItemAction(prev, form)), round: (prev.round ?? 0) + 1 };
+  }, {});
   return (
     <form action={action} className="space-y-4">
-      <ItemFields key={JSON.stringify(state.values ?? {})} values={state.values} />
+      <ItemFields key={state.round ?? 0} values={state.values} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>
           <Plus className="size-4" aria-hidden />
@@ -62,10 +140,6 @@ export function AddItemForm() {
       </div>
     </form>
   );
-}
-
-function confirmDelete(e: FormEvent<HTMLFormElement>) {
-  if (!window.confirm("Delete this wish?")) e.preventDefault();
 }
 
 const iconButton =
@@ -113,7 +187,7 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold break-words">{item.text}</p>
+        <WishText text={item.text} />
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <Badge tone={PRIORITY_TONE[item.priority]}>{PRIORITY_LABELS[item.priority]}</Badge>
           {item.hidden && (
@@ -122,6 +196,8 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
             </span>
           )}
         </p>
+        <WishLinks links={item.links} />
+        <WishNote note={item.note} />
       </div>
       {!locked && (
         <div className="flex items-center">
@@ -140,12 +216,25 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
           <button type="button" className={iconButton} onClick={() => setEditing(true)} aria-label={`Edit “${item.text}”`} title="Edit">
             <Pencil className="size-4" aria-hidden />
           </button>
-          <form action={remove} onSubmit={confirmDelete}>
+          <ConfirmForm
+            action={remove}
+            confirm={{
+              title: "Delete this wish?",
+              message: (
+                <>
+                  <span className="font-semibold text-ink">“{item.text.length > 80 ? `${item.text.slice(0, 80)}…` : item.text}”</span> will be
+                  removed from your list, along with its links and note.
+                </>
+              ),
+              confirmLabel: "Delete wish",
+              icon: Trash2,
+            }}
+          >
             <input type="hidden" name="itemId" value={item.id} />
             <button type="submit" className={`${iconButton} hover:text-santa`} disabled={deleting} aria-label={`Delete “${item.text}”`} title="Delete">
               <Trash2 className="size-4" aria-hidden />
             </button>
-          </form>
+          </ConfirmForm>
         </div>
       )}
       {error && (

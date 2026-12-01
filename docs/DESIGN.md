@@ -100,10 +100,13 @@ registration_open ⇄ registration_closed ──Generate──▶ generated ─�
 
 ## Dashboard and wishlist notes (phase 3)
 
-* Wishlist: up to 20 items per person, text ≤ 200 chars (invisible/bidi characters
-  stripped), priority (Would love / Nice to have / Just an idea), optional whole-rupee
-  price. Owners add, edit, delete and reorder; every write re-checks ownership and the
-  lock inside the same transaction.
+* Wishlist: up to 3 items per person, text ≤ 200 chars (invisible/bidi characters
+  stripped), priority (Would love / Nice to have / Just an idea), up to 3 optional shop
+  links (http/https only, no credentials in the URL, de-duplicated) and an optional note
+  ≤ 500 chars. No price (one budget for everyone). Links show as the site name
+  ("nike.com"), open in a new tab with `noopener noreferrer`; URLs pasted into the text
+  are shown the same way. Owners add, edit, delete and reorder; every write re-checks
+  ownership and the lock inside the same transaction.
 * Board: one page listing every approved member, with in-page `#anchors` only, so no
   per-person URL reaches request logs. No user ids are sent to the browser.
 * Moderation: admins hide/unhide items (reversible, audited without the item text).

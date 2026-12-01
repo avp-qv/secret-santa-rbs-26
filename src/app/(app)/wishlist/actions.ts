@@ -4,12 +4,20 @@ import { revalidatePath } from "next/cache";
 import { runAction, type ActionState } from "@/lib/server/action";
 import { requireMember } from "@/lib/server/auth/current-user";
 import { addItem, deleteItem, moveItem, updateItem } from "@/lib/server/wishlist";
+import { MAX_LINKS } from "@/lib/wishlist-links";
+
+const LINK_FIELDS = Array.from({ length: MAX_LINKS }, (_, i) => `link${i + 1}`);
 
 function itemInput(form: FormData) {
-  return { text: form.get("text"), priority: form.get("priority") };
+  return {
+    text: form.get("text"),
+    priority: form.get("priority"),
+    links: LINK_FIELDS.map((f) => form.get(f)),
+    note: form.get("note"),
+  };
 }
 
-const ITEM_FIELDS = (form: FormData) => ({ form, fields: ["text", "priority"] });
+const ITEM_FIELDS = (form: FormData) => ({ form, fields: ["text", "priority", "note", ...LINK_FIELDS] });
 
 function refresh() {
   revalidatePath("/wishlist");

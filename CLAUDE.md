@@ -65,8 +65,8 @@ page, then Phase 9 and Phase 11. Event dates are set by the admins in Admin → 
 ## Code map
 
 ```
-db/migrations/              SQL migrations 0001–0006 (schema, security, announcement,
-                            voting status, break-glass enums/reset)
+db/migrations/              SQL migrations 0001–0010 (schema, security, announcement, voting
+                            status, break-glass, activities, …, wishlist links + note)
 scripts/                    db-local.sh (private Postgres), migrate.ts, create-admin.ts
 src/lib/server/             server-only logic: auth/, admin/, draw/ (cycle, admin, mission,
                             changes), messages.ts, wishlist.ts, dinner.ts, crypto.ts, …

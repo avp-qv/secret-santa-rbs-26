@@ -51,7 +51,7 @@ async function childView(tx: postgres.TransactionSql, childId: string): Promise<
     SELECT display_name, is_remote FROM users WHERE id = ${childId}`;
   if (!person) throw new Error("assignment points at a missing user");
   const items = await tx<ChildView["items"]>`
-    SELECT id, text, priority
+    SELECT id, text, priority, links, note
     FROM wishlist_items
     WHERE owner_id = ${childId} AND hidden_by_admin_at IS NULL
     ORDER BY sort_order, created_at`;

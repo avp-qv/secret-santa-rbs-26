@@ -1,16 +1,11 @@
 "use client";
 
-import { useActionState, type FormEvent } from "react";
-import { Lock, TriangleAlert } from "lucide-react";
+import { useActionState } from "react";
+import { Lock, Shuffle, TriangleAlert, UserRoundX } from "lucide-react";
+import { ConfirmForm } from "@/components/confirm-form";
 import { Button, FormMessage, inputClass } from "@/components/ui";
 import type { EventState } from "@/lib/server/event";
 import { drawAction } from "./actions";
-
-function confirmFirst(message: string) {
-  return (e: FormEvent<HTMLFormElement>) => {
-    if (!window.confirm(message)) e.preventDefault();
-  };
-}
 
 export function DrawControls({ state, activeCount, spunCount }: { state: EventState; activeCount: number; spunCount: number }) {
   const [result, act, pending] = useActionState(drawAction, {});
@@ -19,19 +14,31 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
         {state === "registration_open" && (
-          <form action={act} onSubmit={confirmFirst("Close registration? Nobody new will be able to sign up.")}>
+          <ConfirmForm
+            action={act}
+            confirm={{ title: "Close registration?", message: "Nobody new will be able to sign up.", confirmLabel: "Close registration", tone: "default", icon: UserRoundX }}
+          >
             <Button name="op" value="close-registration" disabled={pending}>
               Close registration
             </Button>
-          </form>
+          </ConfirmForm>
         )}
         {state === "registration_closed" && (
           <>
-            <form action={act} onSubmit={confirmFirst(`Draw names for ${activeCount} people now?`)}>
+            <ConfirmForm
+              action={act}
+              confirm={{
+                title: "Draw names now?",
+                message: `Everyone in the draw (${activeCount} people) gets a secret Child.`,
+                confirmLabel: "Draw names",
+                tone: "default",
+                icon: Shuffle,
+              }}
+            >
               <Button name="op" value="generate" disabled={pending || activeCount < 3}>
                 Draw names ({activeCount} people)
               </Button>
-            </form>
+            </ConfirmForm>
             <form action={act}>
               <Button name="op" value="reopen-registration" variant="quiet" disabled={pending}>
                 Reopen registration
@@ -40,14 +47,19 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
           </>
         )}
         {state === "generated" && (
-          <form
+          <ConfirmForm
             action={act}
-            onSubmit={confirmFirst("Lock the draw? After this it can no longer be reset (except through Emergency Access).")}
+            confirm={{
+              title: "Lock the draw?",
+              message: "After this it can no longer be reset (except through Emergency Access).",
+              confirmLabel: "Lock the draw",
+              icon: Lock,
+            }}
           >
             <Button name="op" value="lock" disabled={pending}>
               Lock the draw
             </Button>
-          </form>
+          </ConfirmForm>
         )}
       </div>
 

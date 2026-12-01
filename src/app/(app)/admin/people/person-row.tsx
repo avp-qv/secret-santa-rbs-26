@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, type FormEvent } from "react";
+import { KeyRound, Trash2, UserMinus, UserPlus, UserX } from "lucide-react";
+import { useActionState } from "react";
+import { ConfirmForm, type ConfirmOptions } from "@/components/confirm-form";
 import { Badge, Button, FormMessage } from "@/components/ui";
 import { personAction, resetPasswordAction, type TempPasswordState } from "./actions";
 
@@ -31,12 +33,6 @@ const statusStyle = {
   disabled: "bg-muted/15 text-muted",
 };
 
-function confirmFirst(message: string) {
-  return (e: FormEvent<HTMLFormElement>) => {
-    if (!window.confirm(message)) e.preventDefault();
-  };
-}
-
 export function TempPassword({ username, password }: { username: string; password: string }) {
   return (
     <div className="basis-full rounded-2xl border border-gold/40 bg-gold/15 p-3 text-sm">
@@ -52,23 +48,14 @@ export function PersonRow({ person, isSelf, stage }: { person: Person; isSelf: b
   const [reset, resetAct, resetting] = useActionState<TempPasswordState, FormData>(resetPasswordAction, {});
   const protectedAccount = isSelf || person.role === "admin";
 
-  const opButton = (op: string, label: string, opts: { confirm?: string; primary?: boolean } = {}) => (
-    <form action={act} onSubmit={opts.confirm ? confirmFirst(opts.confirm) : undefined}>
+  const opButton = (op: string, label: string, opts: { confirm?: ConfirmOptions; primary?: boolean } = {}) => (
+    <ConfirmForm action={act} confirm={opts.confirm ?? null}>
       <input type="hidden" name="userId" value={person.id} />
       <Button name="op" value={op} variant={opts.primary ? "primary" : "quiet"} disabled={pending}>
         {label}
       </Button>
-    </form>
+    </ConfirmForm>
   );
-
-  const onDelete = (e: FormEvent<HTMLFormElement>) => {
-    const typed = window.prompt(`Delete ${person.displayName}'s account and wishlist for good? Type their username (${person.username}) to confirm.`);
-    if (typed === null) {
-      e.preventDefault();
-      return;
-    }
-    (e.currentTarget.elements.namedItem("confirmUsername") as HTMLInputElement).value = typed;
-  };
 
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-3 transition-colors duration-200 hover:bg-cream/50 sm:px-5">
@@ -100,40 +87,72 @@ export function PersonRow({ person, isSelf, stage }: { person: Person; isSelf: b
           {person.status === "disabled" && opButton("enable", "Enable")}
           {!protectedAccount &&
             person.status !== "disabled" &&
-            opButton("disable", "Disable", { confirm: `Disable ${person.displayName}? They will be logged out and won't be in the draw.` })}
+            opButton("disable", "Disable", {
+              confirm: {
+                title: `Disable ${person.displayName}?`,
+                message: "They will be logged out and won't be in the draw. You can enable them again later.",
+                confirmLabel: "Disable account",
+                icon: UserX,
+              },
+            })}
         </>
       )}
 
       {stage === "during" && !person.inDraw &&
         opButton("late-join", "Add to draw", {
           primary: true,
-          confirm: `Add ${person.displayName} to the draw? One existing Santa will get them as their new Child and will be asked to spin again.`,
+          confirm: {
+            title: `Add ${person.displayName} to the draw?`,
+            message: "One existing Santa will get them as their new Child and will be asked to spin again.",
+            confirmLabel: "Add to draw",
+            tone: "default",
+            icon: UserPlus,
+          },
         })}
       {stage === "during" && person.inDraw && !protectedAccount &&
         opButton("drop-out", "Drop out", {
-          confirm: `Remove ${person.displayName} from the draw? Their Santa gets a new Child and must spin again (they may already have bought a gift). Their account will be disabled.`,
+          confirm: {
+            title: `Remove ${person.displayName} from the draw?`,
+            message: "Their Santa gets a new Child and must spin again (they may already have bought a gift). Their account will be disabled.",
+            confirmLabel: "Drop out",
+            icon: UserMinus,
+          },
         })}
 
       {!protectedAccount && !person.inDraw && (
-        <form action={act} onSubmit={onDelete}>
+        <ConfirmForm
+          action={act}
+          confirm={{
+            title: `Delete ${person.displayName}?`,
+            message: "Their account and wishlist are deleted for good. This can't be undone.",
+            confirmLabel: "Delete for good",
+            icon: Trash2,
+            typeToConfirm: { value: person.username, field: "confirmUsername", label: `Type their username (${person.username}) to confirm` },
+          }}
+        >
           <input type="hidden" name="userId" value={person.id} />
-          <input type="hidden" name="confirmUsername" />
           <Button name="op" value="delete" variant="quiet" disabled={pending}>
             Delete
           </Button>
-        </form>
+        </ConfirmForm>
       )}
 
       {!isSelf && (
-        <form
+        <ConfirmForm
           action={resetAct}
-          onSubmit={confirmFirst(`Reset ${person.displayName}'s password? They will be logged out and must choose a new password.`)}
+          confirm={{
+            title: `Reset ${person.displayName}'s password?`,
+            message: "They will be logged out and must choose a new password. You'll get a one-time temporary password to share with them.",
+            confirmLabel: "Reset password",
+            tone: "default",
+            icon: KeyRound,
+          }}
         >
           <input type="hidden" name="userId" value={person.id} />
           <Button variant="quiet" disabled={resetting}>
             Reset password
           </Button>
-        </form>
+        </ConfirmForm>
       )}
 
       {(state.error || state.success || reset.error) && (
