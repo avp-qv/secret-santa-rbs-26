@@ -9,7 +9,7 @@ const globalForDb = globalThis as unknown as { __santaSql?: postgres.Sql };
 /** Connection pool as the least-privilege `santa_app` role. */
 export function db(): postgres.Sql {
   globalForDb.__santaSql ??= postgres(serverEnv().DATABASE_URL, {
-    max: 5,
+    max: process.env.VERCEL ? 2 : 5,
     idle_timeout: 20,
     connect_timeout: 10,
     onnotice: () => {},
