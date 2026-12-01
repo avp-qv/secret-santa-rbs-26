@@ -40,7 +40,15 @@ export async function migrate(ownerUrl: string, appPassword?: string, log = cons
     if (appPassword) {
       // DDL cannot take bind parameters, so send a SCRAM verifier instead of the
       // plaintext: even with statement logging on, the password never hits the logs.
-      await sql.unsafe(`ALTER ROLE santa_app LOGIN PASSWORD '${scramVerifier(appPassword)}'`);
+      const setPassword = (value: string) =>
+        sql.unsafe(`ALTER ROLE santa_app LOGIN PASSWORD '${value.replaceAll("'", "''")}'`);
+      try {
+        await setPassword(scramVerifier(appPassword));
+      } catch (err) {
+        // Neon's control plane only accepts plaintext passwords (sent over TLS).
+        if (!(err instanceof Error) || !err.message.includes("plaintext")) throw err;
+        await setPassword(appPassword);
+      }
       log("santa_app login enabled");
     }
   } finally {

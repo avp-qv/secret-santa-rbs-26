@@ -16,7 +16,19 @@ BEGIN
   END IF;
 END;
 $$;
-ALTER ROLE santa_app NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOREPLICATION;
+-- Managed hosts (Neon) don't let the owner ALTER these attributes, and a new role has them off
+-- already. Verify instead of setting, so the migration fails if the role is ever privileged.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'santa_app'
+      AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication)
+  ) THEN
+    RAISE EXCEPTION 'santa_app must not have superuser, createdb, createrole, bypassrls or replication';
+  END IF;
+END;
+$$;
 ALTER ROLE santa_app SET search_path = santa, pg_catalog;
 ALTER ROLE santa_app SET statement_timeout = '10s';
 
