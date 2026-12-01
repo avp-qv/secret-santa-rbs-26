@@ -30,18 +30,18 @@ afterAll(async () => {
   await closeAppDb();
 });
 
-const idea = (text: string, priority: unknown = "2", approxPriceInr: unknown = "") => ({ text, priority, approxPriceInr });
+const idea = (text: string, priority: unknown = "2") => ({ text, priority });
 
 describe("my wishlist", () => {
-  it("adds items in order with cleaned text and parsed prices", async () => {
+  it("adds items in order with cleaned text", async () => {
     const me = await makeUser(owner);
-    await addItem(me, idea("  Fancy\u200B   chocolate\n", "1", "₹1,500"));
-    await addItem(me, idea("Board game", "3", "Rs. 900"));
+    await addItem(me, idea("  Fancy\u200B   chocolate\n", "1"));
+    await addItem(me, idea("Board game", "3"));
     await addItem(me, idea("Socks"));
     expect(await listMyItems(me)).toMatchObject([
-      { text: "Fancy chocolate", priority: 1, approxPriceInr: 1500, hidden: false },
-      { text: "Board game", priority: 3, approxPriceInr: 900 },
-      { text: "Socks", priority: 2, approxPriceInr: null },
+      { text: "Fancy chocolate", priority: 1, hidden: false },
+      { text: "Board game", priority: 3 },
+      { text: "Socks", priority: 2 },
     ]);
   });
 
@@ -51,9 +51,6 @@ describe("my wishlist", () => {
     await expect(addItem(me, idea(null as unknown as string))).rejects.toThrow("Please describe the item.");
     await expect(addItem(me, idea("x".repeat(201)))).rejects.toThrow(/200 characters/);
     await expect(addItem(me, idea("A", "7"))).rejects.toThrow("Pick a priority.");
-    await expect(addItem(me, idea("A", "2", "12.50"))).rejects.toThrow(/whole number/);
-    await expect(addItem(me, idea("A", "2", "-5"))).rejects.toThrow(/whole number/);
-    await expect(addItem(me, idea("A", "2", "2000000"))).rejects.toThrow(/bit much/);
     expect(await listMyItems(me)).toHaveLength(0);
   });
 
@@ -69,7 +66,7 @@ describe("my wishlist", () => {
     for (const t of ["A", "B", "C"]) await addItem(me, idea(t));
     const [a, b, c] = await listMyItems(me);
 
-    await updateItem(me, b.id, idea("B2", "1", "300"));
+    await updateItem(me, b.id, idea("B2", "1"));
     await moveItem(me, c.id, "up");
     await moveItem(me, a.id, "up"); // already first: no-op
     expect((await listMyItems(me)).map((i) => i.text)).toEqual(["A", "C", "B2"]);

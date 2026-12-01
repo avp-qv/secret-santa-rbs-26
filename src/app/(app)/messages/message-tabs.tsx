@@ -1,44 +1,106 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui";
-import { markInboxReadAction } from "./actions";
+import { markThreadReadAction, pollMessagesAction } from "./actions";
 
-// The ids that were unread when the page was first shown. Kept in state so the
-// "New" labels stay for this visit even after the read refresh re-renders the page.
+type Side = "santa" | "child";
+
+// Ids that were unread when first shown. Kept in state so the "New" labels stay
+// for this visit even after the read refresh re-renders the page.
 const SeenAsNew = createContext<ReadonlySet<string>>(new Set());
 
 export function NewBadge({ id }: { id: string }) {
   return useContext(SeenAsNew).has(id) ? <Badge tone="solid">New</Badge> : null;
 }
 
-/**
- * Two-panel tab switcher. Both panels are server-rendered; switching just cross-fades.
- * Opening "From my Child" marks the inbox read (only then, never on render or
- * prefetch) and clears the unread badges at once.
- */
-export function MessageTabs({ toSanta, fromChild, newIds }: { toSanta: ReactNode; fromChild: ReactNode; newIds: string[] }) {
-  const [seenAsNew] = useState<ReadonlySet<string>>(() => new Set(newIds));
-  const [tab, setTab] = useState<"santa" | "child">(newIds.length > 0 ? "child" : "santa");
-  // Whether "From my Child" has been shown during this visit.
-  const [opened, setOpened] = useState(newIds.length > 0);
-  const marking = useRef(false);
-  const unread = opened ? 0 : newIds.length;
+// 5 s for the first two idle minutes, then 15 s; any activity snaps back to 5 s.
+const pollDelay = (idlePolls: number) => (idlePolls < 24 ? 5000 : 15000);
 
+/** Refreshes the page when the caller's conversations change; paused while the tab is hidden. */
+export function MessagePoller({ token }: { token: string }) {
+  const router = useRouter();
   useEffect(() => {
-    if (!opened || newIds.length === 0 || marking.current) return;
+    let step = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      timer = setTimeout(tick, pollDelay(step));
+    };
+    const tick = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          if ((await pollMessagesAction()) !== token) router.refresh();
+          else step += 1;
+        } catch {
+          // A failed poll is retried on the next tick.
+        }
+      }
+      schedule();
+    };
+    const wake = () => {
+      step = 0;
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") void tick();
+      else schedule();
+    };
+    const active = () => {
+      step = 0;
+    };
+    schedule();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("pointerdown", active);
+    window.addEventListener("keydown", active);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("pointerdown", active);
+      window.removeEventListener("keydown", active);
+    };
+  }, [token, router]);
+  return null;
+}
+
+/**
+ * Two-panel tab switcher (my Santa / my Child). Both panels are server-rendered;
+ * switching just cross-fades. Showing a panel marks its messages read (only then,
+ * never on render or prefetch) and clears the unread badges at once.
+ */
+export function MessageTabs({
+  santaPanel,
+  childPanel,
+  newSanta,
+  newChild,
+}: {
+  santaPanel: ReactNode;
+  childPanel: ReactNode;
+  newSanta: string[];
+  newChild: string[];
+}) {
+  const [tab, setTab] = useState<Side>(newChild.length > 0 && newSanta.length === 0 ? "child" : "santa");
+  const [seenAsNew, setSeenAsNew] = useState<ReadonlySet<string>>(() => new Set([...newSanta, ...newChild]));
+  const fresh = [...newSanta, ...newChild].filter((id) => !seenAsNew.has(id));
+  if (fresh.length > 0) setSeenAsNew(new Set([...seenAsNew, ...fresh]));
+
+  const marking = useRef(false);
+  const activeNew = tab === "santa" ? newSanta.length : newChild.length;
+  useEffect(() => {
+    if (activeNew === 0 || marking.current) return;
     marking.current = true;
-    markInboxReadAction()
-      .catch(() => setOpened(false))
+    markThreadReadAction(tab)
+      .catch(() => {})
       .finally(() => {
         marking.current = false;
       });
-  }, [opened, newIds.length]);
+  }, [tab, activeNew]);
 
   const tabs = [
-    { id: "santa" as const, label: "To my Santa" },
-    { id: "child" as const, label: "From my Child", badge: unread },
+    { id: "santa" as const, label: "My Santa", badge: tab === "santa" ? 0 : newSanta.length },
+    { id: "child" as const, label: "My Child", badge: tab === "child" ? 0 : newChild.length },
   ];
+
   return (
     <SeenAsNew value={seenAsNew}>
       <div className="space-y-5">
@@ -50,10 +112,7 @@ export function MessageTabs({ toSanta, fromChild, newIds }: { toSanta: ReactNode
               id={`tab-${t.id}`}
               aria-selected={tab === t.id}
               aria-controls={`panel-${t.id}`}
-              onClick={() => {
-                setTab(t.id);
-                if (t.id === "child") setOpened(true);
-              }}
+              onClick={() => setTab(t.id)}
               className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-sm font-bold transition duration-200 ease-out-soft ${
                 tab === t.id ? "bg-pine text-cream shadow-[var(--shadow-soft)]" : "text-muted hover:bg-cream hover:text-ink"
               }`}
@@ -65,7 +124,7 @@ export function MessageTabs({ toSanta, fromChild, newIds }: { toSanta: ReactNode
         </div>
         {tabs.map((t) => (
           <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id} className={tab === t.id ? "pop" : ""}>
-            {t.id === "santa" ? toSanta : fromChild}
+            {t.id === "santa" ? santaPanel : childPanel}
           </div>
         ))}
       </div>

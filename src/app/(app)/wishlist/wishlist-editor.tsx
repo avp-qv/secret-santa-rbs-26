@@ -32,7 +32,7 @@ function ItemFields({ item, values }: { item?: Item; values?: Values }) {
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">How much?</span>
+        <span className="mb-1.5 block text-sm font-semibold">How much do you want it?</span>
         <select name="priority" defaultValue={values?.priority ?? item?.priority ?? 2} className={`${inputClass} min-h-11 cursor-pointer`}>
           {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
             <option key={value} value={value}>

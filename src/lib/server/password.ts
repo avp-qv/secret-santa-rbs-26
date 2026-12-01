@@ -52,7 +52,23 @@ export function checkNewPassword(password: string, username: string): string | n
   if (password.length < PASSWORD_MIN) return `Password must be at least ${PASSWORD_MIN} characters.`;
   if (password.length > PASSWORD_MAX) return `Password must be at most ${PASSWORD_MAX} characters.`;
   if (password.toLowerCase().includes(username.toLowerCase())) return "Password must not contain your username.";
+  if (isCommonPassword(password)) return "That password is too easy to guess. Try a few unrelated words.";
   return null;
+}
+
+// Words people build weak passwords from; checked after stripping digits and symbols.
+const COMMON_BASES = new Set([
+  "password", "passw", "qwerty", "qwertyuiop", "asdfgh", "asdfghjkl", "zxcvbn", "welcome", "letmein", "iloveyou",
+  "admin", "administrator", "login", "secret", "changeme", "default", "abc", "abcdef", "monkey", "dragon", "master",
+  "football", "cricket", "india", "qvantel", "rbs", "santa", "secretsanta", "christmas", "xmas", "reindeer", "snowman",
+]);
+
+function isCommonPassword(password: string): boolean {
+  const lower = password.toLowerCase();
+  if (/^(.)\1+$/.test(lower)) return true;
+  if ("0123456789".includes(lower) || "9876543210".includes(lower)) return true;
+  const letters = lower.replace(/[^a-z]/g, "");
+  return password.length < 14 && COMMON_BASES.has(letters);
 }
 
 // No 0/o, 1/l/i: temporary passwords are read out or copied by hand.

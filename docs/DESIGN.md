@@ -153,7 +153,15 @@ registration_open ⇄ registration_closed ──Generate──▶ generated ─�
     `assignment_version` to that row's version** (decision: the Child's messages follow
     them to their new Santa).
 * Reading never writes: rendering or prefetching `/messages` marks nothing read. The page
-  calls `markInboxRead` from the browser after it has been shown.
+  calls `markThreadRead` from the browser after it has been shown.
+* **Two-way chat (migration 0008):** `messages.from_santa` says which side of the row wrote
+  a message (false = the row's Child, true = the row's Santa). It names nobody. Each person
+  has two threads: with their Santa (current version only) and with their Child (needs the
+  spin; earlier Children's messages are labelled). Hidden messages vanish for the recipient
+  and show as hidden to the sender. Relinks move only Child-written messages; a Santa's
+  replies stay on the Santa's row. Either side can report what they received; a warning goes
+  to the real sender (a row's Santa never changes, so it is always safe for Santa messages).
+  The page polls `threadsToken` every 5 s while visible and refreshes when it changes.
 * Reports: only the recipient can report. Reporter identity isn't stored, and a second
   report of the same message is ignored. Admins see body, times, reason and status only.
   Actions: dismiss, hide, hide and warn. The warning is written server-side to the sender

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Page } from "@/components/page";
 import { Card } from "@/components/ui";
@@ -14,12 +13,7 @@ export default async function LoginPage() {
       <Card title="Welcome back!" subtitle="Log in to see your wishlist and your Secret Santa mission.">
         <LoginForm />
         <div className="mt-6 space-y-1 border-t border-gold/25 pt-4 text-sm text-muted">
-          <p>
-            New here?{" "}
-            <Link href="/signup" className="font-bold text-santa underline decoration-gold/60 underline-offset-4 hover:decoration-santa">
-              Create an account
-            </Link>
-          </p>
+          <p>Your login is shared with you by Sai or Alan.</p>
           <p>Forgot your password? Ask Sai or Alan to reset it.</p>
         </div>
       </Card>

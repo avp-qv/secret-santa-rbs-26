@@ -21,6 +21,9 @@ const hashToken = (token: string) => createHash("sha256").update(token, "utf8").
 /** Creates a session and returns the raw token (only ever stored in the cookie). */
 export async function createSession(userId: string, sql: postgres.Sql | postgres.TransactionSql = db()): Promise<string> {
   const token = randomBytes(32).toString("base64url");
+  // Logins are rare, so this is where expired rows get swept.
+  await sql`DELETE FROM sessions WHERE expires_at < now()`;
+  await sql`DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'`;
   await sql`
     INSERT INTO sessions (token_hash, user_id, expires_at)
     VALUES (${hashToken(token)}, ${userId}, now() + make_interval(days => ${SESSION_TTL_DAYS}))`;

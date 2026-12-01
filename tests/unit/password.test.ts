@@ -32,6 +32,14 @@ describe("checkNewPassword", () => {
     expect(checkNewPassword("hello-SAI-123", "sai")).toMatch(/username/);
     expect(checkNewPassword("snowy-evening", "sai")).toBeNull();
   });
+
+  it("rejects common and repeated passwords but allows unrelated words", () => {
+    for (const bad of ["password", "Password123", "qwerty12", "11111111", "12345678", "Santa@2026", "Welcome#1"]) {
+      expect(checkNewPassword(bad, "sai")).toMatch(/easy to guess/);
+    }
+    expect(checkNewPassword("correct-horse-battery", "sai")).toBeNull();
+    expect(checkNewPassword("north-pole-2026", "sai")).toBeNull();
+  });
 });
 
 describe("generateTempPassword", () => {

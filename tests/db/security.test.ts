@@ -197,7 +197,8 @@ describe("no plaintext pairing data in the schema", () => {
     const cols = await columns("messages");
     const names = cols.map((c) => c.column_name);
     expect(names).not.toContain("body");
-    expect(names.some((n) => /santa|child|sender|recipient|user/.test(n))).toBe(false);
+    // from_santa only says which side of the row wrote it; it names nobody.
+    expect(names.filter((n) => n !== "from_santa").some((n) => /santa|child|sender|recipient|user/.test(n))).toBe(false);
     expect(cols.find((c) => c.column_name === "body_ct")?.data_type).toBe("bytea");
     expect(await foreignKeyTargets("messages")).toEqual(["santa.assignments"]);
   });

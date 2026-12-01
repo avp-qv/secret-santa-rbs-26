@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Snowflake, Sparkles, UserX } from "lucide-react";
 import { Snowfall, StringLights } from "@/components/festive/effects";
 import { Page } from "@/components/page";
@@ -7,6 +8,19 @@ import { getMission, wheelNames } from "@/lib/server/draw/mission";
 import { ChildCard } from "./child-card";
 import { SpinWheel } from "./spin-wheel";
 import "./mission.css";
+
+function GreenPanel({ children }: { children: ReactNode }) {
+  return (
+    <section className="rise relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-b from-pine-deep via-pine to-pine-light px-4 pt-14 pb-10 shadow-[var(--shadow-lift)]">
+      <Snowfall count={30} />
+      <div aria-hidden className="absolute inset-x-0 top-0">
+        <StringLights count={20} />
+      </div>
+      <div aria-hidden className="absolute -bottom-24 left-1/2 -z-10 size-96 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl" />
+      {children}
+    </section>
+  );
+}
 
 // The title stays generic: the Child's name must never end up in browser
 // history, tab titles or bookmarks.
@@ -30,19 +44,14 @@ export default async function MissionPage() {
         </EmptyState>
       )}
       {mission.kind === "ready_to_spin" && (
-        <section className="rise relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-b from-pine-deep via-pine to-pine-light px-4 pt-14 pb-10 shadow-[var(--shadow-lift)]">
-          <Snowfall count={30} />
-          <div aria-hidden className="absolute inset-x-0 top-0">
-            <StringLights count={20} />
-          </div>
-          <div aria-hidden className="absolute -bottom-24 left-1/2 -z-10 size-96 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl" />
+        <GreenPanel>
           <SpinWheel names={await wheelNames(user)} assignmentChanged={mission.assignmentChanged} />
-        </section>
+        </GreenPanel>
       )}
       {mission.kind === "revealed" && (
-        <div className="rise">
+        <GreenPanel>
           <ChildCard child={mission.child} startHidden />
-        </div>
+        </GreenPanel>
       )}
     </Page>
   );

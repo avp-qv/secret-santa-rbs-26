@@ -100,7 +100,7 @@ export async function dropOut(admin: SessionUser, userId: unknown): Promise<void
     // C's messages were written to "my Santa": they follow C to S.
     await tx`
       UPDATE messages SET assignment_id = ${sRow.id}, assignment_version = ${v}
-      WHERE assignment_id = ${xRow.id} AND assignment_version = ${xRow.version}`;
+      WHERE assignment_id = ${xRow.id} AND assignment_version = ${xRow.version} AND NOT from_santa`;
     // Delete X's row before re-pointing S, so C's child tag is free (unique per draw).
     await tx`DELETE FROM assignments WHERE id = ${xRow.id}`;
     await tx`
@@ -159,7 +159,7 @@ export async function lateJoin(admin: SessionUser, userId: unknown): Promise<voi
     // B's messages were written to "my Santa": they follow B to L.
     await tx`
       UPDATE messages SET assignment_id = ${lRowId}, assignment_version = 1
-      WHERE assignment_id = ${aRow.id} AND assignment_version = ${aRow.version}`;
+      WHERE assignment_id = ${aRow.id} AND assignment_version = ${aRow.version} AND NOT from_santa`;
     await tx`UPDATE generations SET participant_count = participant_count + 1 WHERE id = ${generationId}`;
     await tx`
       UPDATE users SET status = 'active', approved_at = coalesce(approved_at, now()), approved_by = coalesce(approved_by, ${admin.id})

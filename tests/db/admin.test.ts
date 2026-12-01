@@ -107,6 +107,7 @@ describe("admin overview", () => {
       messagesSent: 1,
       openReports: 0,
       votesCast: 0,
+      activityVotesCast: 0,
     });
     await expect(getAdminOverview(players[1])).rejects.toThrow("Only admins");
   });

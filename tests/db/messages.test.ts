@@ -6,10 +6,10 @@ import { generateAssignments } from "@/lib/server/draw/admin";
 import { spin } from "@/lib/server/draw/mission";
 import {
   dismissNotice,
-  getInbox,
   getNotices,
-  getOutbox,
-  markInboxRead,
+  getThread,
+  markThreadRead,
+  messageQuota,
   MESSAGE_MAX,
   reportMessage,
   sendMessage,
@@ -25,6 +25,11 @@ let admin: SessionUser;
 let players: SessionUser[];
 /** child id -> santa id, from the decrypted draw. */
 let santaOf: Map<string, string>;
+
+// The caller's thread with their Santa / with their Child.
+const getOutbox = (u: SessionUser) => getThread(u, "santa");
+const getInbox = (u: SessionUser) => getThread(u, "child");
+const markInboxRead = (u: SessionUser) => markThreadRead(u, "child");
 
 const byId = (id: string) => players.find((p) => p.id === id)!;
 const santaFor = (child: SessionUser) => byId(santaOf.get(child.id)!);
@@ -86,7 +91,7 @@ describe("sending", () => {
     await sendMessage(players[1], body);
     const rows = await owner<Record<string, unknown>[]>`SELECT * FROM santa.messages`;
     expect(Object.keys(rows[0]).sort()).toEqual(
-      ["assignment_id", "assignment_version", "body_ct", "created_at", "hidden_at", "id", "key_version", "read_at"].sort(),
+      ["assignment_id", "assignment_version", "body_ct", "created_at", "from_santa", "hidden_at", "id", "key_version", "read_at"].sort(),
     );
     const needles = [Buffer.from(body), Buffer.from("secret wish"), ...players.flatMap((p) => [Buffer.from(p.id), Buffer.from(p.id.replaceAll("-", ""), "hex")])];
     for (const row of rows) {
@@ -140,7 +145,10 @@ describe("what each side sees", () => {
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
     expect(out.messages.map((m) => m.body)).toEqual(["First", "Second"]);
-    for (const m of out.messages) expect(Object.keys(m).sort()).toEqual(["body", "createdAt", "hidden", "id"]);
+    for (const m of out.messages) {
+      expect(Object.keys(m).sort()).toEqual(["body", "createdAt", "fromPreviousChild", "hidden", "id", "isNew", "mine", "reported"]);
+      expect(m).toMatchObject({ mine: true, isNew: false, reported: false });
+    }
     // Nobody else's messages show up.
     await sendMessage(players[2], "Someone else's");
     const again = await getOutbox(me);
@@ -173,8 +181,8 @@ describe("what each side sees", () => {
     expect(first.kind).toBe("ok");
     if (first.kind !== "ok") return;
     expect(first.messages).toHaveLength(1);
-    expect(first.messages[0]).toMatchObject({ body: "Hello from your Child", isNew: true, fromPreviousChild: false, reported: false });
-    expect(Object.keys(first.messages[0]).sort()).toEqual(["body", "createdAt", "fromPreviousChild", "id", "isNew", "reported"]);
+    expect(first.messages[0]).toMatchObject({ body: "Hello from your Child", mine: false, isNew: true, fromPreviousChild: false, reported: false });
+    expect(Object.keys(first.messages[0]).sort()).toEqual(["body", "createdAt", "fromPreviousChild", "hidden", "id", "isNew", "mine", "reported"]);
 
     // No sender identity anywhere in the payload.
     const json = JSON.stringify(first);
@@ -308,5 +316,124 @@ describe("reports and moderation", () => {
     await expect(resolveReport(admin, { reportId: "x", action: "hide" })).rejects.toThrow("Unknown report");
     await expect(resolveReport(admin, { reportId: messageId, action: "delete_everything" })).rejects.toThrow("Unknown report");
     await expect(resolveReport(admin, { reportId: "00000000-0000-4000-8000-000000000000", action: "hide" })).rejects.toThrow("no longer exists");
+  });
+});
+
+describe("Santa replies to their Child", () => {
+  let child: SessionUser;
+  let santa: SessionUser;
+
+  beforeEach(async () => {
+    await drawn();
+    child = players[1];
+    santa = santaFor(child);
+  });
+
+  it("needs the spin first, and only reaches the Santa's own Child", async () => {
+    await expect(sendMessage(santa, "Hello Child", "child")).rejects.toThrow("Spin the wheel first");
+    await spin(santa);
+    await sendMessage(santa, "Hello Child", "child");
+
+    for (const p of players) {
+      const t = await getOutbox(p);
+      const bodies = t.kind === "ok" ? t.messages.map((m) => m.body) : [];
+      expect(bodies).toEqual(p.id === child.id ? ["Hello Child"] : []);
+    }
+    await expect(sendMessage(santa, "Hi", "somebody")).rejects.toThrow("Unknown conversation");
+  });
+
+  it("is one two-sided thread: each side sees its own messages as mine, with no identity or read info", async () => {
+    await spin(santa);
+    await sendMessage(child, "Hint: I like tea");
+    await sendMessage(santa, "Thanks, noted!", "child");
+
+    const asChild = await getOutbox(child);
+    const asSanta = await getInbox(santa);
+    if (asChild.kind !== "ok" || asSanta.kind !== "ok") throw new Error("expected threads");
+    expect(asChild.messages.map((m) => [m.body, m.mine])).toEqual([["Hint: I like tea", true], ["Thanks, noted!", false]]);
+    expect(asSanta.messages.map((m) => [m.body, m.mine])).toEqual([["Hint: I like tea", false], ["Thanks, noted!", true]]);
+    // Only the other person's messages can be new, and only my own can be hidden.
+    expect(asChild.messages.map((m) => m.isNew)).toEqual([false, true]);
+    expect(asSanta.messages.map((m) => m.isNew)).toEqual([true, false]);
+    const json = JSON.stringify([asChild, asSanta]);
+    for (const p of [child, santa]) {
+      expect(json).not.toContain(p.id);
+      expect(json).not.toContain(p.username);
+    }
+  });
+
+  it("unread counts and marking read are per recipient", async () => {
+    await spin(santa);
+    await sendMessage(santa, "A reply", "child");
+    expect(await unreadCount(child)).toBe(1);
+    expect(await unreadCount(santa)).toBe(0);
+
+    await markThreadRead(santa, "child"); // the sender can't mark the Child's side
+    await markThreadRead(child, "child");
+    expect(await unreadCount(child)).toBe(1);
+    await markThreadRead(child, "santa");
+    expect(await unreadCount(child)).toBe(0);
+  });
+
+  it("a new Child never sees the earlier thread; the Santa sees it labelled", async () => {
+    await spin(santa);
+    await sendMessage(santa, "To the first Child", "child");
+    await owner`UPDATE santa.assignments SET version = version + 1 WHERE id = (SELECT assignment_id FROM santa.messages LIMIT 1)`;
+
+    const asChild = await getOutbox(child);
+    expect(asChild.kind === "ok" && asChild.messages).toEqual([]);
+    const asSanta = await getInbox(santa);
+    expect(asSanta.kind === "ok" && asSanta.messages[0]).toMatchObject({ body: "To the first Child", mine: true, fromPreviousChild: true });
+    expect(await unreadCount(child)).toBe(0);
+  });
+
+  it("the Child can report it; hide and warn reaches the Santa, not the Child", async () => {
+    await spin(santa);
+    await sendMessage(santa, "Something rude", "child");
+    const thread = await getOutbox(child);
+    const messageId = thread.kind === "ok" ? thread.messages[0].id : "";
+
+    await expect(reportMessage(santa, messageId, "nope")).rejects.toThrow("no longer exists"); // not the recipient
+    await reportMessage(child, messageId, "Not nice");
+    const [report] = await listReports(admin);
+    await resolveReport(admin, { reportId: report.id, action: "hide_and_warn" });
+
+    const after = await getOutbox(child);
+    expect(after.kind === "ok" && after.messages).toEqual([]);
+    const mine = await getInbox(santa);
+    expect(mine.kind === "ok" && mine.messages[0]).toMatchObject({ mine: true, hidden: true });
+    expect(await getNotices(santa)).toHaveLength(1);
+    expect(await getNotices(child)).toEqual([]);
+  });
+
+  it("closes at the Big Reveal, but history stays readable", async () => {
+    await spin(santa);
+    await sendMessage(santa, "Before the reveal", "child");
+    await owner`UPDATE santa.event_settings SET state = 'revealed'`;
+    await expect(sendMessage(santa, "After", "child")).rejects.toThrow("Messaging has closed");
+    const t = await getOutbox(child);
+    expect(t.kind === "ok" && t.messages.map((m) => m.body)).toEqual(["Before the reveal"]);
+  });
+});
+
+describe("message quota", () => {
+  it("counts down across both chats and tells the sender when to try again", async () => {
+    await drawn();
+    const me = players[1];
+    await spin(me);
+    expect(await messageQuota(me)).toMatchObject({ left: 10, limit: 10, window: "hour" });
+    await sendMessage(me, "One");
+    await sendMessage(me, "Two", "child");
+    expect(await messageQuota(me)).toMatchObject({ left: 8, window: "hour" });
+    expect(await messageQuota(players[2])).toMatchObject({ left: 10 }); // per person
+
+    for (let i = 0; i < 8; i++) await sendMessage(me, `More ${i}`);
+    const empty = await messageQuota(me);
+    expect(empty.left).toBe(0);
+    expect(empty.resetsInSeconds).toBeGreaterThan(0);
+    await expect(sendMessage(me, "Too many")).rejects.toThrow(/a lot of messages.*in about \d+ min/);
+    expect((await messageQuota(me)).left).toBe(0); // a refused attempt never goes negative
+    const out = await getOutbox(me);
+    expect(out.kind === "ok" && out.messages).toHaveLength(9); // 'One' + 8 to the Santa; 'Two' went to the Child
   });
 });

@@ -70,8 +70,8 @@ export async function resolveReport(admin: SessionUser, input: { reportId: unkno
   const { reportId, action } = parsed.data;
 
   await db().begin(async (tx) => {
-    const [r] = await tx<{ message_id: string; assignment_id: string; assignment_version: number }[]>`
-      SELECT r.message_id, m.assignment_id, m.assignment_version
+    const [r] = await tx<{ message_id: string; assignment_id: string; assignment_version: number; from_santa: boolean }[]>`
+      SELECT r.message_id, m.assignment_id, m.assignment_version, m.from_santa
       FROM message_reports r JOIN messages m ON m.id = r.message_id
       WHERE r.id = ${reportId} FOR UPDATE OF r`;
     if (!r) throw new UserError("That report no longer exists.");
@@ -84,14 +84,16 @@ export async function resolveReport(admin: SessionUser, input: { reportId: unkno
 
     let senderId: string | undefined;
     if (action === "hide_and_warn") {
-      const [a] = await tx<{ id: string; child_ct: Buffer; key_version: number; version: number }[]>`
-        SELECT id, child_ct, key_version, version FROM assignments WHERE id = ${r.assignment_id}`;
-      // If the row's Child has changed since the message was sent, the stored
-      // Child is no longer the sender, so there is nobody we can safely warn.
-      if (!a || a.version !== r.assignment_version) {
+      const [a] = await tx<{ id: string; santa_ct: Buffer; child_ct: Buffer; key_version: number; version: number }[]>`
+        SELECT id, santa_ct, child_ct, key_version, version FROM assignments WHERE id = ${r.assignment_id}`;
+      // A row's Santa never changes, but its Child can: if the Child has changed
+      // since they wrote the message, the stored Child is no longer the sender,
+      // so there is nobody we can safely warn.
+      if (!a || (!r.from_santa && a.version !== r.assignment_version)) {
         throw new UserError("This sender can no longer be warned (their assignment changed). You can still hide the message.");
       }
-      senderId = open(a.child_ct, assignmentAad(a.id, "child", a.version), a.key_version);
+      const field = r.from_santa ? "santa" : "child";
+      senderId = open(r.from_santa ? a.santa_ct : a.child_ct, assignmentAad(a.id, field, a.version), a.key_version);
     }
 
     await tx`UPDATE messages SET hidden_at = coalesce(hidden_at, now()) WHERE id = ${r.message_id}`;

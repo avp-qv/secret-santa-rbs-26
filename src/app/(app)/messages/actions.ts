@@ -3,18 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { runAction, type ActionState } from "@/lib/server/action";
 import { requireMember } from "@/lib/server/auth/current-user";
-import { dismissNotice, markInboxRead, reportMessage, sendMessage } from "@/lib/server/messages";
+import { dismissNotice, markThreadRead, reportMessage, sendMessage, threadsToken, type ThreadSide } from "@/lib/server/messages";
 
-/** Takes only the text: the recipient is always the sender's own Santa. */
+/** Takes only the text and which conversation: the person is always the sender's own Santa or Child. */
 export async function sendMessageAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireMember();
   return runAction(
     "messages.send",
     async () => {
-      await sendMessage(user, form.get("body"));
+      const to = form.get("to");
+      await sendMessage(user, form.get("body"), to);
       revalidatePath("/messages");
       revalidatePath("/");
-      return { success: "Sent anonymously to your Santa." };
+      return { success: to === "child" ? "Sent anonymously to your Child." : "Sent anonymously to your Santa." };
     },
     { form, fields: ["body"] },
   );
@@ -37,12 +38,18 @@ export async function dismissNoticeAction(form: FormData): Promise<void> {
 }
 
 /**
- * Called by the page once the inbox is actually on screen (never during render
- * or prefetch). Revalidating the layout clears the unread badges in the header
- * and on the dashboard straight away.
+ * Called by the page once a conversation is actually on screen (never during
+ * render or prefetch). Revalidating the layout clears the unread badges in the
+ * header and on the dashboard straight away.
  */
-export async function markInboxReadAction(): Promise<void> {
+export async function markThreadReadAction(side: ThreadSide): Promise<void> {
   const user = await requireMember();
-  await markInboxRead(user);
+  await markThreadRead(user, side);
   revalidatePath("/", "layout");
+}
+
+/** Polled while the messages page is open; the page refreshes when the value changes. */
+export async function pollMessagesAction(): Promise<string> {
+  const user = await requireMember();
+  return threadsToken(user);
 }

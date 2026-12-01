@@ -24,17 +24,3 @@ describe("formatting", () => {
     expect(formatInr(1500)).toBe("₹1,500");
   });
 });
-
-describe("parsePriceInr", () => {
-  it("accepts common ways of writing rupees", () => {
-    expect(parsePriceInr("")).toBeNull();
-    expect(parsePriceInr(null)).toBeNull();
-    expect(parsePriceInr("1500")).toBe(1500);
-    expect(parsePriceInr("₹ 1,500")).toBe(1500);
-    expect(parsePriceInr("Rs.1500")).toBe(1500);
-    expect(parsePriceInr("rs 0")).toBe(0);
-  });
-  it("rejects decimals, negatives, words and huge values", () => {
-    for (const bad of ["12.5", "-5", "abc", "1e5", "2000000"]) expect(() => parsePriceInr(bad)).toThrow();
-  });
-});

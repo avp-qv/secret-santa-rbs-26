@@ -34,7 +34,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     <Link
       key={href}
       href={href}
-      className={`rounded-full border px-3 py-1 text-sm ${active ? "border-pine bg-pine text-white" : "border-gold/50 bg-paper hover:bg-cream"}`}
+      className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${active ? "border-pine bg-pine text-white" : "border-gold/50 bg-paper hover:bg-cream"}`}
     >
       {label}
     </Link>

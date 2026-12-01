@@ -40,7 +40,7 @@ export function AdminNav() {
       <Link
         href="/admin/emergency"
         aria-current={isOn("/admin/emergency") ? "page" : undefined}
-        className={`ml-auto inline-flex items-center gap-1.5 text-xs font-bold underline-offset-4 transition hover:text-santa hover:underline ${
+        className={`ml-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-bold underline-offset-4 transition hover:text-santa hover:underline ${
           isOn("/admin/emergency") ? "text-santa" : "text-muted"
         }`}
       >

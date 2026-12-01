@@ -10,7 +10,7 @@ export function CreateAccountForm() {
   const [state, action, pending] = useActionState<TempPasswordState, FormData>(createAccountAction, {});
   return (
     <details className="rounded-2xl border border-gold/40 bg-paper p-5">
-      <summary className="cursor-pointer font-semibold">Create an account for someone</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Create an account for someone</summary>
       <form action={action} key={JSON.stringify(state.values ?? {})} className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Their name" name="displayName" defaultValue={state.values?.displayName} maxLength={60} required />
         <Field label="Username" name="username" defaultValue={state.values?.username} autoCapitalize="none" spellCheck={false} required />

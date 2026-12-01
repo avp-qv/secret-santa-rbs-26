@@ -38,3 +38,13 @@ export async function hitRateLimit(rule: RateLimitRule, subject: string): Promis
 
   return { allowed: row.count <= rule.limit, retryAfterSeconds: Math.max(1, row.retry_after) };
 }
+
+/** How much of a rule's current window is left, without counting an attempt. */
+export async function peekRateLimit(rule: RateLimitRule, subject: string): Promise<{ remaining: number; retryAfterSeconds: number }> {
+  const bucket = rateLimitBucket(rule.name, subject);
+  const [row] = await db()<{ count: number; retry_after: number }[]>`
+    WITH w AS (SELECT date_bin(make_interval(secs => ${rule.windowSeconds}), now(), 'epoch') AS start)
+    SELECT coalesce((SELECT count FROM rate_limits, w WHERE bucket = ${bucket} AND window_start = w.start), 0)::int AS count,
+           ceil(extract(epoch FROM (SELECT start FROM w) + make_interval(secs => ${rule.windowSeconds}) - now()))::int AS retry_after`;
+  return { remaining: Math.max(0, rule.limit - row.count), retryAfterSeconds: Math.max(1, row.retry_after) };
+}

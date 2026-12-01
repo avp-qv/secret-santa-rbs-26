@@ -31,7 +31,7 @@ export async function listAudit(admin: SessionUser, category: string | undefined
     SELECT id::text, created_at, actor_label, action, target_label, reason, metadata
     FROM audit_log
     ${prefix ? sql`WHERE action LIKE ${prefix + ".%"}` : sql``}
-    ORDER BY id DESC
+    ORDER BY audit_log.id DESC
     LIMIT ${Math.min(Math.max(limit, 1), 1000)}`;
   return rows.map((r) => ({
     id: r.id,

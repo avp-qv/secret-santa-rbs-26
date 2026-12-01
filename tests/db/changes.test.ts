@@ -5,7 +5,7 @@ import type { SessionUser } from "@/lib/server/auth/sessions";
 import { generateAssignments } from "@/lib/server/draw/admin";
 import { dropOut, lateJoin } from "@/lib/server/draw/changes";
 import { getMission, spin } from "@/lib/server/draw/mission";
-import { getInbox, getOutbox, sendMessage } from "@/lib/server/messages";
+import { getThread, sendMessage } from "@/lib/server/messages";
 import { closeAppDb, ownerSql } from "../helpers/db";
 import { freshEvent, resetEvent, storedPairs } from "../helpers/draw";
 import { makeUser } from "../helpers/users";
@@ -25,6 +25,8 @@ afterAll(async () => {
 });
 
 const byId = (id: string) => players.find((p) => p.id === id)!;
+const getOutbox = (u: SessionUser) => getThread(u, "santa");
+const getInbox = (u: SessionUser) => getThread(u, "child");
 
 async function pairs() {
   const p = await storedPairs(owner);
@@ -67,6 +69,7 @@ describe("drop-out", () => {
 
     await sendMessage(c, "From C to my Santa (X)"); // will follow C to S
     await sendMessage(x, "From X to my Santa (S)"); // stays with S, marked as previous Child
+    await sendMessage(s, "From S to my Child (X)", "child"); // stays with S, never reaches C
 
     await dropOut(admin, x.id);
 
@@ -88,6 +91,7 @@ describe("drop-out", () => {
     expect(inbox.kind === "ok" && inbox.messages.map((m) => [m.body, m.fromPreviousChild])).toEqual([
       ["From C to my Santa (X)", false],
       ["From X to my Santa (S)", true],
+      ["From S to my Child (X)", true],
     ]);
     const out = await getOutbox(c);
     expect(out.kind === "ok" && out.messages.map((m) => m.body)).toEqual(["From C to my Santa (X)"]);

@@ -217,6 +217,10 @@ describe("audit log viewer", () => {
     const all = await listAudit(admin, undefined, 5);
     expect(all.length).toBeLessThanOrEqual(5);
     expect(Number(all[0].id)).toBeGreaterThan(Number(all.at(-1)!.id));
+    // Numeric, not text, order: "9" must not sort above "10".
+    const many = (await listAudit(admin, undefined, 100)).map((e) => Number(e.id));
+    expect(many.length).toBeGreaterThan(10);
+    expect(many).toEqual([...many].sort((a, b) => b - a));
     const bg = await listAudit(admin, "break_glass");
     expect(bg.length).toBeGreaterThan(0);
     for (const e of bg) expect(e.action.startsWith("break_glass.")).toBe(true);

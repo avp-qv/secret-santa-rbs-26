@@ -44,9 +44,9 @@ export function ChildCard({ child, startHidden }: { child: ChildView; startHidde
 
         <div className="mt-3 flex items-center justify-center gap-2 sm:gap-4">
           <Holly className="w-10 shrink-0 sm:w-14" />
-          <div className="relative min-w-0 overflow-hidden px-1 py-1">
+          <div className="relative min-w-0 overflow-hidden px-4 py-2 shadow-[var(--shadow-soft)] ring-2 ring-gold/70">
             <p
-              className={`text-center font-script text-6xl leading-none break-words text-cream drop-shadow-[0_3px_0_rgb(0_0_0_/_0.25)] transition duration-500 ease-out-soft sm:text-7xl ${
+              className={`text-center font-script text-6xl leading-none break-words text-santa transition duration-500 ease-out-soft sm:text-7xl ${
                 hidden ? "blur-lg select-none" : ""
               }`}
               aria-hidden={hidden}
@@ -63,7 +63,7 @@ export function ChildCard({ child, startHidden }: { child: ChildView; startHidde
           <button
             type="button"
             onClick={() => setHidden((h) => !h)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 text-sm font-bold backdrop-blur-sm transition duration-200 hover:bg-white/20 active:scale-95"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-gold bg-cream px-5 text-sm font-bold text-santa-dark shadow-[var(--shadow-soft)] transition duration-200 hover:bg-white active:scale-95"
           >
             {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
             {hidden ? "Tap to show" : "Hide"}

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import type { SessionUser } from "./auth/sessions";
+import { peekEvent } from "./draw/state";
 import { assertMember } from "./guards";
 
 export type EventState = "registration_open" | "registration_closed" | "generated" | "locked" | "revealed";
@@ -62,8 +63,7 @@ export async function getEventOverview(viewer: SessionUser): Promise<EventOvervi
 /** The admin announcement shown at the top of every page ("" if none). */
 export async function getAnnouncement(viewer: SessionUser): Promise<string> {
   assertMember(viewer);
-  const [row] = await db()<{ announcement: string }[]>`SELECT announcement FROM event_settings`;
-  return row.announcement;
+  return (await peekEvent()).announcement;
 }
 
 export type EventInfo = {
