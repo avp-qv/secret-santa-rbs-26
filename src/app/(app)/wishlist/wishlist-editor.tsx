@@ -216,16 +216,18 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
 
   return (
     <li
-      className={`rise group flex flex-wrap items-center gap-3 rounded-2xl border border-gold/30 bg-white px-4 py-3 transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] ${
+      className={`rise group flex flex-wrap items-start gap-x-3 gap-y-1 rounded-2xl border border-gold/30 bg-white px-4 py-3 transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] ${
         item.hidden ? "opacity-70" : ""
       }`}
       style={{ "--i": index } as React.CSSProperties}
     >
-      <span aria-hidden className="font-script text-2xl text-gold-ink">
+      <span aria-hidden className="w-4 shrink-0 font-script text-2xl leading-8 text-gold-ink">
         {index + 1}
       </span>
       {item.images.length > 0 && <GiftPeek images={item.images} title={item.text} variant="thumb" />}
-      <div className="min-w-0 flex-1">
+      {/* At least 11rem wide: on a phone the buttons wrap onto their own line
+          instead of squeezing the wish into a sliver. */}
+      <div className="min-w-0 flex-1 basis-44 pt-1">
         <WishText text={item.text} />
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <Badge tone={PRIORITY_TONE[item.priority]}>{PRIORITY_LABELS[item.priority]}</Badge>
@@ -239,7 +241,7 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
         <WishNote note={item.note} />
       </div>
       {!locked && (
-        <div className="flex items-center">
+        <div className="ml-auto flex items-center">
           <form action={move}>
             <input type="hidden" name="itemId" value={item.id} />
             <button type="submit" name="direction" value="up" className={iconButton} disabled={isFirst || moving} aria-label={`Move “${item.text}” up`} title="Move up">

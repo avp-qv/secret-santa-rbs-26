@@ -3,15 +3,14 @@
 // the bucket and reads the file back.
 import { Files } from "files-sdk";
 import { neon } from "files-sdk/neon";
+import { storageConfig } from "../src/lib/storage-config";
 
 const BUCKET = "uploads";
 const KEY = "checks/hello-from-santa.txt";
 
 async function main() {
-  const missing = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_ENDPOINT_URL_S3"].filter((k) => !process.env[k]);
-  if (missing.length) throw new Error(`Missing env vars: ${missing.join(", ")} (run neon deploy or neon env pull)`);
-
-  const files = new Files({ adapter: neon({ bucket: BUCKET }) });
+  // The same settings the app uses (throws, naming any missing variable).
+  const files = new Files({ adapter: neon({ bucket: BUCKET, ...storageConfig() }) });
   const body = `Ho ho ho! RBS Secret Santa storage check at ${new Date().toISOString()}\n`;
 
   const uploaded = await files.upload(KEY, body, { contentType: "text/plain; charset=utf-8" });
