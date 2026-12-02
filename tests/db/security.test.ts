@@ -53,6 +53,7 @@ describe("schema", () => {
       "sessions",
       "user_notices",
       "users",
+      "wishlist_images",
       "wishlist_items",
     ]);
   });

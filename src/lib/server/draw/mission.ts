@@ -8,6 +8,7 @@ import type { EventState } from "../event";
 import { assertMember } from "../guards";
 import { hitRateLimit, RATE_LIMITS } from "../rate-limit";
 import type { WishlistItem } from "../wishlist";
+import { imageDataUri } from "../wish-images";
 import { DRAWN_STATES, lockedEventState } from "./state";
 
 /** States in which you can see (but not necessarily spin for) your Child. */
@@ -46,16 +47,37 @@ function decryptChild(row: MyRow, user: SessionUser): string {
   return childId;
 }
 
-async function childView(tx: postgres.TransactionSql, childId: string): Promise<ChildView> {
+type ChildRows = Omit<ChildView, "items"> & {
+  items: (Omit<ChildView["items"][number], "images"> & { pictures: { key: string; type: string }[] })[];
+};
+
+async function childView(tx: postgres.TransactionSql, childId: string): Promise<ChildRows> {
   const [person] = await tx<{ display_name: string; is_remote: boolean }[]>`
     SELECT display_name, is_remote FROM users WHERE id = ${childId}`;
   if (!person) throw new Error("assignment points at a missing user");
-  const items = await tx<ChildView["items"]>`
-    SELECT id, text, priority, links, note
-    FROM wishlist_items
-    WHERE owner_id = ${childId} AND hidden_by_admin_at IS NULL
-    ORDER BY sort_order, created_at`;
+  const items = await tx<ChildRows["items"]>`
+    SELECT w.id, w.text, w.priority, w.links, w.note,
+      coalesce((SELECT json_agg(json_build_object('key', i.key, 'type', i.type) ORDER BY i.position)
+                FROM wishlist_images i WHERE i.item_id = w.id), '[]') AS pictures
+    FROM wishlist_items w
+    WHERE w.owner_id = ${childId} AND w.hidden_by_admin_at IS NULL
+    ORDER BY w.sort_order, w.created_at`;
   return { displayName: person.display_name, isRemote: person.is_remote, items };
+}
+
+/**
+ * The Child's pictures go into the page itself (after the transaction, so no
+ * lock is held while the bucket answers). A separate image request would let
+ * request logs show whose pictures this Santa's mission page loaded.
+ */
+async function withPictures(child: ChildRows): Promise<ChildView> {
+  const items = await Promise.all(
+    child.items.map(async ({ pictures, ...item }) => {
+      const uris = await Promise.all(pictures.map((p) => imageDataUri(p.key, p.type)));
+      return { ...item, images: uris.filter((u): u is string => u !== null) };
+    }),
+  );
+  return { ...child, items };
 }
 
 /**
@@ -69,7 +91,7 @@ export async function spin(user: SessionUser): Promise<{ child: ChildView; first
   const limit = await hitRateLimit(RATE_LIMITS.spinPerUser, user.id);
   if (!limit.allowed) throw new UserError("Slow down a little, then try again.");
 
-  return db().begin(async (tx) => {
+  const result = await db().begin(async (tx) => {
     const { state, generationId } = await lockedEventState(tx);
     if (state === "revealed") throw new UserError("Spinning has closed now that the Big Reveal has happened.");
     if (!DRAWN_STATES.includes(state) || !generationId) throw new UserError("Names haven't been drawn yet.");
@@ -86,12 +108,13 @@ export async function spin(user: SessionUser): Promise<{ child: ChildView; first
     }
     return { child, firstReveal };
   });
+  return { child: await withPictures(result.child), firstReveal: result.firstReveal };
 }
 
 /** What the My Mission page should show. Never returns the Child before the spin (until the Big Reveal). */
 export async function getMission(user: SessionUser): Promise<Mission> {
   assertMember(user);
-  return db().begin(async (tx) => {
+  const mission = await db().begin(async (tx): Promise<Exclude<Mission, { kind: "revealed" }> | { kind: "revealed"; child: ChildRows }> => {
     const { state, generationId } = await lockedEventState(tx);
     if (!VIEW_STATES.includes(state) || !generationId) return { kind: "not_drawn", state };
     const row = await myRow(tx, user, generationId, false);
@@ -102,6 +125,7 @@ export async function getMission(user: SessionUser): Promise<Mission> {
     }
     return { kind: "revealed", child: await childView(tx, decryptChild(row, user)) };
   });
+  return mission.kind === "revealed" ? { kind: "revealed", child: await withPictures(mission.child) } : mission;
 }
 
 /**

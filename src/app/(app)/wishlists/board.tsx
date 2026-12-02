@@ -3,6 +3,7 @@
 import { EyeOff, Lock, LockOpen, Search, Plane } from "lucide-react";
 import { useActionState, useDeferredValue, useState } from "react";
 import { ConfirmForm, type ConfirmOptions } from "@/components/confirm-form";
+import { GiftPeek } from "@/components/gift-peek";
 import { Badge, Button, FormMessage, inputClass } from "@/components/ui";
 import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS, type Priority } from "@/lib/wishlist-labels";
@@ -13,7 +14,7 @@ type Entry = {
   displayName: string;
   isRemote: boolean;
   isMe: boolean;
-  items: { id: string; text: string; priority: Priority; links: string[]; note: string | null; hidden: boolean }[];
+  items: { id: string; text: string; priority: Priority; links: string[]; note: string | null; images: string[]; hidden: boolean }[];
 };
 
 const PRIORITY_TONE = { 1: "red", 2: "green", 3: "gold" } as const;
@@ -114,6 +115,7 @@ export function Board({ entries, isAdmin }: { entries: Entry[]; isAdmin: boolean
                       </div>
                       <WishLinks links={item.links} />
                       <WishNote note={item.note} />
+                      {item.images.length > 0 && <GiftPeek images={item.images} title={item.text} />}
                     </li>
                   ))}
                 </ol>

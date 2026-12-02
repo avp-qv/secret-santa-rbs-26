@@ -28,6 +28,7 @@ behaviour. This file is the quick hand-over for a new session.
 | 7 | Dinner voting | ✅ done |
 | 8 | Break-glass emergency access + audit log viewer | ✅ done |
 | 10 | UI polish (Christmas theme, interactive tree, lights, transitions) | ✅ done; 2026-12-01: Santa loader + blur overlay, admin redesign, timeline polish |
+| — | **Wish pictures** (up to 3 photos per wish, shrunk in the browser to ≤30 KB WebP, stored in Neon Object Storage; 3D "Peek inside" gift reveal, cards fan out, click to enlarge) | ✅ done 2026-12-02; 0011 applied to Neon, **0012 (several pictures) not yet** |
 | — | **Big Reveal page** (admin moves locked → revealed; everyone sees their own Santa; optional full list) | ⏳ not started |
 | 9 | **Hardening** (strict CSP with nonces, log/error leak review, `npm audit`, Playwright e2e + privacy tests, 30-day data retention clean-up) | ⏸ skipped for now at the user's request |
 | 11 | **Deploy** (Vercel + Neon Postgres, production secrets incl. `SANTA_MASTER_KEY` + backup copy, migrations, create admins Sai & Alan) | ⏳ not started |
@@ -46,6 +47,9 @@ page, then Phase 9 and Phase 11. Event dates are set by the admins in Admin → 
 - No Supabase: plain Postgres via `postgres.js`. The app connects as the least-privilege
   role `santa_app`; migrations run as the owner.
 - Next.js Cache Components are **off** on purpose (nothing per-user is cached).
+- Wish pictures live in the **private** Neon bucket `uploads` (declared in `neon.ts`; keys
+  `AWS_*` in `.env.local`, and they must go into Vercel too). `santa.wishlist_images` rows keep only
+  a random key (`wishes/<uuid>.webp`), up to 3 per wish; `/wish-image/<uuid>.<ext>` serves it to signed-in members only.
 
 ## Privacy invariants (tests enforce these; keep them green)
 
@@ -61,13 +65,17 @@ page, then Phase 9 and Phase 11. Event dates are set by the admins in Admin → 
   password or message text.
 - Child names never go in page titles or URLs; the mission page is `no-store`; the
   wishlist board uses in-page filtering (no per-person URLs).
+- Wish pictures: the board loads **every** picture up front (never lazily), so peeking
+  makes no request of its own; My Mission inlines the Child's pictures as data URIs.
 
 ## Code map
 
 ```
-db/migrations/              SQL migrations 0001–0010 (schema, security, announcement, voting
-                            status, break-glass, activities, …, wishlist links + note)
-scripts/                    db-local.sh (private Postgres), migrate.ts, create-admin.ts
+db/migrations/              SQL migrations 0001–0012 (schema, security, announcement, voting
+                            status, break-glass, activities, …, wishlist links + note, pictures ×3)
+scripts/                    db-local.sh (private Postgres), migrate.ts, create-admin.ts,
+                            storage-check.mts (`npm run storage:check`: bucket round trip;
+                            .mts because files-sdk is ESM-only and tsx loads .ts as CJS)
 src/lib/server/             server-only logic: auth/, admin/, draw/ (cycle, admin, mission,
                             changes), messages.ts, wishlist.ts, dinner.ts, crypto.ts, …
 src/app/(auth)/             login, signup, pending, change-password (snowy night layout)

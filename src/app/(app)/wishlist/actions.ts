@@ -14,6 +14,8 @@ function itemInput(form: FormData) {
     priority: form.get("priority"),
     links: LINK_FIELDS.map((f) => form.get(f)),
     note: form.get("note"),
+    images: form.getAll("image"),
+    removeImages: form.getAll("removeImage"),
   };
 }
 

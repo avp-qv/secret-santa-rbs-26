@@ -15,9 +15,16 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
-    "admin:create": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/create-admin.ts"
+    "admin:create": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/create-admin.ts",
+    "storage:check": "tsx --env-file-if-exists=.env.local scripts/storage-check.mts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/s3-presigned-post": "^3.1183.0",
+    "@aws-sdk/s3-request-presigner": "^3.1183.0",
+    "@neon/config": "^1.14.14",
+    "@neon/env": "^2.1.17",
+    "files-sdk": "^3.2.1",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "postgres": "^4.2.0",

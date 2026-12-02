@@ -1,16 +1,37 @@
 "use client";
 
 import { ChevronDown, ChevronUp, EyeOff, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { ConfirmForm } from "@/components/confirm-form";
+import { GiftPeek } from "@/components/gift-peek";
 import { Select } from "@/components/select";
 import { Badge, Button, FormMessage, inputClass } from "@/components/ui";
 import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS, type Priority } from "@/lib/wishlist-labels";
 import { MAX_LINKS, MAX_NOTE } from "@/lib/wishlist-links";
 import { addItemAction, deleteItemAction, moveItemAction, updateItemAction } from "./actions";
+import { addPictures, PictureField, pictures, type Pictures } from "./picture-field";
 
-type Item = { id: string; text: string; priority: Priority; links: string[]; note: string | null; hidden: boolean };
+type Item = { id: string; text: string; priority: Priority; links: string[]; note: string | null; images: string[]; hidden: boolean };
+
+/**
+ * The pictures being edited, plus a ref so the form action (and the shrinking,
+ * which finishes one picture at a time) always works on the latest value.
+ */
+function usePictures() {
+  const [value, setValue] = useState<Pictures>(() => pictures());
+  const ref = useRef(value);
+  const update = (fn: (p: Pictures) => Pictures) => {
+    ref.current = fn(ref.current);
+    setValue(ref.current);
+  };
+  /** Starts over from the saved pictures, freeing any new previews. */
+  const reset = (saved: string[] = []) => {
+    for (const a of ref.current.added) URL.revokeObjectURL(a.url);
+    update(() => pictures(saved));
+  };
+  return { value, update, reset, latest: () => ref.current };
+}
 
 const PRIORITY_TONE = { 1: "red", 2: "green", 3: "gold" } as const;
 
@@ -79,7 +100,7 @@ function LinkFields({ defaults }: { defaults: string[] }) {
  * defaults come from what the server echoed back (`values`), then the saved item.
  * Callers key this on `values` so the priority's default is re-applied too.
  */
-function ItemFields({ item, values }: { item?: Item; values?: Values }) {
+function ItemFields({ item, values, picture }: { item?: Item; values?: Values; picture: ReturnType<typeof usePictures> }) {
   const links = values
     ? Array.from({ length: MAX_LINKS }, (_, i) => values[`link${i + 1}`] ?? "").filter(Boolean)
     : (item?.links ?? []);
@@ -117,6 +138,7 @@ function ItemFields({ item, values }: { item?: Item; values?: Values }) {
           className={`${inputClass} resize-y`}
         />
       </label>
+      <PictureField saved={item?.images ?? []} value={picture.value} onChange={picture.update} />
     </div>
   );
 }
@@ -125,14 +147,18 @@ export function AddItemForm() {
   // `round` remounts the fields after every submit: an error brings back what
   // was typed, a success starts over with one empty link box.
   type State = Awaited<ReturnType<typeof addItemAction>> & { round?: number };
+  const picture = usePictures();
   const [state, action, pending] = useActionState(async (prev: State, form: FormData): Promise<State> => {
-    return { ...(await addItemAction(prev, form)), round: (prev.round ?? 0) + 1 };
+    addPictures(form, picture.latest(), []);
+    const result = await addItemAction(prev, form);
+    if (!result.error) picture.reset();
+    return { ...result, round: (prev.round ?? 0) + 1 };
   }, {});
   return (
     <form action={action} className="space-y-4">
-      <ItemFields key={state.round ?? 0} values={state.values} />
+      <ItemFields key={state.round ?? 0} values={state.values} picture={picture} />
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || picture.value.working > 0}>
           <Plus className="size-4" aria-hidden />
           {pending ? "Adding…" : "Add to my wishlist"}
         </Button>
@@ -147,9 +173,14 @@ const iconButton =
 
 export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; index: number; isFirst: boolean; isLast: boolean; locked: boolean }) {
   const [editing, setEditing] = useState(false);
+  const picture = usePictures();
   const [saved, save, saving] = useActionState(async (prev: Awaited<ReturnType<typeof updateItemAction>>, form: FormData) => {
+    addPictures(form, picture.latest(), item.images);
     const result = await updateItemAction(prev, form);
-    if (!result.error) setEditing(false);
+    if (!result.error) {
+      setEditing(false);
+      picture.reset();
+    }
     return result;
   }, {});
   const [moved, move, moving] = useActionState(moveItemAction, {});
@@ -161,12 +192,19 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
       <li className="pop rounded-2xl border border-pine/30 bg-white p-4 shadow-[var(--shadow-soft)]">
         <form action={save} className="space-y-3">
           <input type="hidden" name="itemId" value={item.id} />
-          <ItemFields key={JSON.stringify(saved.values ?? {})} item={item} values={saved.values} />
+          <ItemFields key={JSON.stringify(saved.values ?? {})} item={item} values={saved.values} picture={picture} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || picture.value.working > 0}>
               {saving ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="quiet" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              variant="quiet"
+              onClick={() => {
+                picture.reset();
+                setEditing(false);
+              }}
+            >
               Cancel
             </Button>
             <FormMessage error={saved.error} />
@@ -186,6 +224,7 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
       <span aria-hidden className="font-script text-2xl text-gold-ink">
         {index + 1}
       </span>
+      {item.images.length > 0 && <GiftPeek images={item.images} title={item.text} variant="thumb" />}
       <div className="min-w-0 flex-1">
         <WishText text={item.text} />
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -213,7 +252,16 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
               <ChevronDown className="size-5" aria-hidden />
             </button>
           </form>
-          <button type="button" className={iconButton} onClick={() => setEditing(true)} aria-label={`Edit “${item.text}”`} title="Edit">
+          <button
+            type="button"
+            className={iconButton}
+            onClick={() => {
+              picture.reset(item.images);
+              setEditing(true);
+            }}
+            aria-label={`Edit “${item.text}”`}
+            title="Edit"
+          >
             <Pencil className="size-4" aria-hidden />
           </button>
           <ConfirmForm
@@ -223,7 +271,7 @@ export function ItemRow({ item, index, isFirst, isLast, locked }: { item: Item; 
               message: (
                 <>
                   <span className="font-semibold text-ink">“{item.text.length > 80 ? `${item.text.slice(0, 80)}…` : item.text}”</span> will be
-                  removed from your list, along with its links and note.
+                  removed from your list, along with its links, note and pictures.
                 </>
               ),
               confirmLabel: "Delete wish",

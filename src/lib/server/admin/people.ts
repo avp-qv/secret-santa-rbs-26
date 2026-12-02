@@ -9,6 +9,7 @@ import { UserError } from "../errors";
 import { assertAdmin } from "../guards";
 import { generateTempPassword, hashPassword } from "../password";
 import { revokeAllSessions, type SessionUser } from "../auth/sessions";
+import { discardImages } from "../wish-images";
 
 export type Person = {
   id: string;
@@ -100,7 +101,7 @@ export async function createAccount(
  */
 export async function deleteAccount(actor: SessionUser, userId: unknown, typedUsername: unknown): Promise<void> {
   assertAdmin(actor);
-  await db().begin(async (tx) => {
+  const imageKeys = await db().begin(async (tx) => {
     const target = await loadTarget(tx, userId);
     if (target.id === actor.id) throw new UserError("You can't delete your own account.");
     if (target.role === "admin") throw new UserError("Admin accounts can't be deleted here.");
@@ -111,9 +112,14 @@ export async function deleteAccount(actor: SessionUser, userId: unknown, typedUs
       const [row] = await tx`SELECT 1 FROM assignments WHERE generation_id = ${gen.id} AND santa_tag = ${tag}`;
       if (row) throw new UserError("They're in the current draw. Use “Drop out” first.");
     }
+    const images = await tx<{ key: string }[]>`
+      SELECT i.key FROM wishlist_images i JOIN wishlist_items w ON w.id = i.item_id WHERE w.owner_id = ${target.id}`;
     await tx`DELETE FROM users WHERE id = ${target.id}`;
     await writeAudit(tx, { actor, action: "user.deleted", target });
+    return images.map((r) => r.key);
   });
+  // Their wishlist went with the account; now its pictures go from the bucket.
+  await discardImages(imageKeys);
 }
 
 export async function approveUser(actor: SessionUser, userId: unknown): Promise<void> {

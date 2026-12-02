@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Building2, Eye, EyeOff, Gift, Heart, MessagesSquare, Plane, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { GiftPeek } from "@/components/gift-peek";
 import { Badge, buttonClass } from "@/components/ui";
 import { WishLinks, WishNote, WishText } from "@/components/wish-details";
 import { PRIORITY_LABELS } from "@/lib/wishlist-labels";
@@ -129,6 +130,7 @@ export function ChildCard({ child, startHidden }: { child: ChildView; startHidde
                     </div>
                     <WishLinks links={item.links} />
                     <WishNote note={item.note} />
+                    {item.images.length > 0 && <GiftPeek images={item.images} title={item.text} />}
                   </div>
                 </li>
               ))}
