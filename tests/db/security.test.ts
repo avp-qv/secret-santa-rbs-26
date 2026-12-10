@@ -47,6 +47,8 @@ describe("schema", () => {
       "event_settings",
       "exclusions",
       "generations",
+      "hint_comments",
+      "hints",
       "message_reports",
       "messages",
       "rate_limits",
@@ -202,6 +204,14 @@ describe("no plaintext pairing data in the schema", () => {
     expect(names.filter((n) => n !== "from_santa").some((n) => /santa|child|sender|recipient|user/.test(n))).toBe(false);
     expect(cols.find((c) => c.column_name === "body_ct")?.data_type).toBe("bytea");
     expect(await foreignKeyTargets("messages")).toEqual(["santa.assignments"]);
+  });
+
+  it("hints name their recipient but never their sender", async () => {
+    const cols = await columns("hints");
+    const names = cols.map((c) => c.column_name);
+    expect(names.some((n) => /sender_id|author|santa|user|created_by/.test(n))).toBe(false);
+    expect(cols.find((c) => c.column_name === "sender_tag")?.data_type).toBe("bytea");
+    expect(await foreignKeyTargets("hints")).toEqual(["santa.generations", "santa.users"]);
   });
 
   it("message reports do not record who reported", async () => {

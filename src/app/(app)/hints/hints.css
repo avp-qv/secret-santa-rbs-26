@@ -1,0 +1,120 @@
+/* Hint Board: paper clue cards pinned to an evergreen board. Cards sit at a
+   slight tilt and straighten up when hovered. A newly dropped hint flutters
+   down and glows gold once. Tilt and lift use the individual `rotate` and
+   `translate` properties, so they never fight the `transform` entrance
+   animations. Transform and opacity only (plus the shared soft shadow). */
+
+.hint-card {
+  rotate: var(--tilt, 0deg);
+  transition:
+    rotate 320ms var(--ease-out-soft),
+    translate 320ms var(--ease-out-soft),
+    box-shadow 320ms var(--ease-out-soft);
+}
+.hint-card:hover,
+.hint-card:focus-within {
+  rotate: 0deg;
+  translate: 0 -4px;
+  box-shadow: var(--shadow-lift);
+}
+/* An open comment thread sits straight and still, so typing never jiggles it. */
+.hint-card.is-open,
+.hint-card.is-open:hover,
+.hint-card.is-open:focus-within {
+  rotate: 0deg;
+  translate: none;
+  box-shadow: var(--shadow-lift);
+}
+
+/* The pin's head. */
+.hint-pin {
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.7) 0 18%, transparent 30%), var(--pin, var(--color-santa));
+  box-shadow:
+    0 2px 3px rgb(18 36 27 / 0.35),
+    inset 0 -2px 3px rgb(0 0 0 / 0.2);
+}
+
+/* A new hint drops onto the board. */
+@keyframes hint-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-36px) rotate(-7deg) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) rotate(1.5deg) scale(1.01);
+  }
+}
+.hint-drop {
+  animation: hint-drop 700ms var(--ease-out-soft) both;
+}
+/* ...and glows gold for a moment. */
+@keyframes hint-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.hint-drop::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px rgb(212 169 79 / 0.75),
+    0 0 28px 6px rgb(212 169 79 / 0.45);
+  opacity: 0;
+  animation: hint-glow 2.2s 300ms var(--ease-out-soft) both;
+}
+
+/* The magnifying glass in the empty state looks around. */
+@keyframes hint-search {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(6px, -3px) rotate(8deg);
+  }
+  50% {
+    transform: translate(-2px, 4px) rotate(-4deg);
+  }
+  75% {
+    transform: translate(-6px, -2px) rotate(-8deg);
+  }
+}
+.hint-search {
+  animation: hint-search 4.5s ease-in-out infinite;
+}
+
+/* Toast after dropping a hint. */
+@keyframes hint-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.hint-toast {
+  animation: hint-toast-in 380ms var(--ease-spring) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-drop,
+  .hint-toast {
+    animation: rise-fade 1ms both;
+  }
+  .hint-drop::after,
+  .hint-search {
+    animation: none;
+  }
+  .hint-card,
+  .hint-card:hover,
+  .hint-card:focus-within {
+    rotate: 0deg;
+    translate: none;
+  }
+}

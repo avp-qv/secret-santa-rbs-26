@@ -171,7 +171,11 @@ export async function discardDraw(tx: postgres.TransactionSql, admin: SessionUse
     WHERE g.status = 'active' AND a.spun_at IS NOT NULL`;
   const [gen] = await tx<{ id: string }[]>`
     UPDATE generations SET status = 'reset', reset_at = now() WHERE status = 'active' RETURNING id`;
-  if (gen) await tx`DELETE FROM assignments WHERE generation_id = ${gen.id}`;
+  if (gen) {
+    await tx`DELETE FROM assignments WHERE generation_id = ${gen.id}`;
+    // The hints were clues about Santas who no longer exist.
+    await tx`DELETE FROM hints WHERE generation_id = ${gen.id}`;
+  }
   await transition(tx, admin, from, "registration_closed");
   return spun;
 }

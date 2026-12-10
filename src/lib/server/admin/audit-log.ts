@@ -14,7 +14,7 @@ export type AuditEntry = {
 };
 
 /** Action prefixes the viewer can filter by. */
-export const AUDIT_CATEGORIES = ["break_glass", "draw", "registration", "user", "admin", "message", "wishlist", "dinner", "activity", "settings"] as const;
+export const AUDIT_CATEGORIES = ["break_glass", "draw", "registration", "user", "admin", "message", "hint", "wishlist", "dinner", "activity", "settings"] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 /**

@@ -52,6 +52,15 @@ export function assignmentTag(kind: "santa" | "child", generationId: string, use
   return createHmac("sha256", keys().tag).update(`${kind}\x1f${generationId}\x1f${userId}`).digest();
 }
 
+/**
+ * Stands in for a hint's sender. Domain-separated from assignment tags and
+ * per generation, so a hint can't be matched to an assignment row, to another
+ * generation or to a user id without the key.
+ */
+export function hintSenderTag(generationId: string, userId: string): Buffer {
+  return createHmac("sha256", keys().tag).update(`hint\x1f${generationId}\x1f${userId}`).digest();
+}
+
 /** Binds a ciphertext to the exact row, field and row version it belongs to. */
 export function assignmentAad(assignmentId: string, field: "santa" | "child", version: number): string {
   return `assignment\x1f${assignmentId}\x1f${field}\x1fv${version}`;

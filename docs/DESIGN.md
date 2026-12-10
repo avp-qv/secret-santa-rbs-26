@@ -233,6 +233,38 @@ registration_open ⇄ registration_closed ──Generate──▶ generated ─�
 * `/admin/audit`: newest 300 entries, filterable by category, read-only (the table is
   append-only at DB level).
 
+## Hint Board notes (2026-12-10)
+
+* Code: `src/lib/server/hints.ts`, page `/hints` (nav "Hint Board"), migration 0013.
+* A Santa posts clues about themselves for their own Child; every member reads every hint.
+  Posting takes the sender from the session and needs the drawn state plus the sender's
+  spin. **The spin is checked before the recipient**, so trying names can't reveal a Child
+  early. Then the server decrypts the sender's own row (`spunChildId`) and accepts only that
+  Child. Text: ≤ 250 chars, cleaned like messages, rendered as plain text. Limits: 5/hour,
+  15/day, at most 10 hints per Santa (hidden ones count), an exact duplicate is refused.
+  Closed at the Big Reveal; the board stays readable.
+* `hints` stores `recipient_id` (public on the board) and `sender_tag` =
+  HMAC(K_tag, "hint" | generation | user). There is no sender column. The board response has
+  no sender field and no "mine" flag, and only an hour-rounded time (India time, cut in
+  SQL). The caller's own hints come separately and sit folded in the posting dialog, so the
+  board looks the same on everyone's screen. Deleting a hint: sender only, and "already
+  gone" for anyone else. Admins can hide/unhide or delete for good (e.g. a hint that names
+  the Santa, or bad words), audited with no target or text. Admins get no sender mapping
+  anywhere.
+* Reset (`discardDraw`) deletes the generation's hints. Drop-out / late join leave hints as
+  they are, like messages: removing a Child's hints would tell them their Santa changed.
+* Comments (`hint_comments`) are **signed** (they name their author), like chat between
+  teammates. A guess is a comment that @mentions a suspect other than the recipient. The card
+  tallies "suspects" (one vote per guesser per suspect); nothing ever says whether a guess is
+  right. Authors delete their own comments; admins hide or delete any comment (audited with
+  the author, never the text). Confirmed 2026-12-10: commenters are named, hint posters
+  stay anonymous, and everyone has joined (no more drop-outs expected).
+  Comments: ≤ 300 chars, 20/hour, 80/day, and an identical repeat within 10 minutes is refused.
+* Mentions are stored as typed (`@username`). `src/lib/mentions.ts` (shared) turns known
+  usernames into name chips; the composer suggests teammates after "@".
+* The page polls a hash of hint and comment ids (no times) every 8 s, or 30 s when idle,
+  and refreshes on change. New hints drop in with a gold glow.
+
 ## UI notes (phase 10, polish)
 
 * Direction: the brief's palette (cream, deep red `santa`, evergreen `pine`, gold) as

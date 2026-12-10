@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { Poller } from "@/components/poller";
 import { Badge } from "@/components/ui";
 import { markThreadReadAction, pollMessagesAction } from "./actions";
 
@@ -15,52 +15,9 @@ export function NewBadge({ id }: { id: string }) {
   return useContext(SeenAsNew).has(id) ? <Badge tone="solid">New</Badge> : null;
 }
 
-// 5 s for the first two idle minutes, then 15 s; any activity snaps back to 5 s.
-const pollDelay = (idlePolls: number) => (idlePolls < 24 ? 5000 : 15000);
-
 /** Refreshes the page when the caller's conversations change; paused while the tab is hidden. */
 export function MessagePoller({ token }: { token: string }) {
-  const router = useRouter();
-  useEffect(() => {
-    let step = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      timer = setTimeout(tick, pollDelay(step));
-    };
-    const tick = async () => {
-      if (document.visibilityState === "visible") {
-        try {
-          if ((await pollMessagesAction()) !== token) router.refresh();
-          else step += 1;
-        } catch {
-          // A failed poll is retried on the next tick.
-        }
-      }
-      schedule();
-    };
-    const wake = () => {
-      step = 0;
-      clearTimeout(timer);
-      if (document.visibilityState === "visible") void tick();
-      else schedule();
-    };
-    const active = () => {
-      step = 0;
-    };
-    schedule();
-    document.addEventListener("visibilitychange", wake);
-    window.addEventListener("focus", wake);
-    window.addEventListener("pointerdown", active);
-    window.addEventListener("keydown", active);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", wake);
-      window.removeEventListener("focus", wake);
-      window.removeEventListener("pointerdown", active);
-      window.removeEventListener("keydown", active);
-    };
-  }, [token, router]);
-  return null;
+  return <Poller token={token} poll={pollMessagesAction} />;
 }
 
 /**

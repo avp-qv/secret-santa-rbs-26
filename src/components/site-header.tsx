@@ -6,12 +6,12 @@ import { MainNav, MobileNav, UserMenu } from "./site-nav";
 
 function Brand() {
   return (
-    <Link href="/" className="mr-auto inline-flex items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
+    <Link href="/" className="mr-auto inline-flex shrink-0 items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
       <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10">
         <TreeLogo className="size-7" />
       </span>
       <span className="leading-none">
-        <span className="block font-script text-2xl text-cream">Secret Santa</span>
+        <span className="block font-script text-2xl whitespace-nowrap text-cream">Secret Santa</span>
         <span className="block text-[10px] font-bold tracking-[0.2em] text-gold uppercase">RBS · 2026</span>
       </span>
     </Link>

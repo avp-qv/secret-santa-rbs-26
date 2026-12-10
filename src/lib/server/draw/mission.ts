@@ -129,6 +129,22 @@ export async function getMission(user: SessionUser): Promise<Mission> {
 }
 
 /**
+ * The caller's Child for a server-side check (e.g. "is this hint for your own
+ * Child?"), and only once they have spun, so a check can never tell someone a
+ * Child they haven't seen yet. Never returned to the browser.
+ */
+export async function spunChildId(
+  tx: postgres.TransactionSql,
+  user: SessionUser,
+  generationId: string,
+): Promise<{ kind: "not_in_draw" } | { kind: "spin_first" } | { kind: "ok"; childId: string }> {
+  const row = await myRow(tx, user, generationId, false);
+  if (!row) return { kind: "not_in_draw" };
+  if (row.spun_at === null) return { kind: "spin_first" };
+  return { kind: "ok", childId: decryptChild(row, user) };
+}
+
+/**
  * Just whether the caller has spun (for the dashboard checklist). Deliberately
  * does not decrypt anything, so no pairing is touched to render the home page.
  */

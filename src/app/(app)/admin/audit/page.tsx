@@ -14,6 +14,7 @@ const CATEGORY_LABEL: Record<(typeof AUDIT_CATEGORIES)[number], string> = {
   user: "Accounts",
   admin: "Admin setup",
   message: "Moderation",
+  hint: "Hint Board",
   wishlist: "Wishlists",
   dinner: "Dinner",
   activity: "Activities",

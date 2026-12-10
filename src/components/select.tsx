@@ -38,6 +38,7 @@ export function Select({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<React.CSSProperties>({});
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -48,6 +49,8 @@ export function Select({
 
   // The list lives in a portal on <body> (so no card's overflow or stacking can
   // clip or cover it), placed under the field, or above it when there's no room.
+  // Inside a modal <dialog> it goes into the dialog instead: everything outside
+  // an open modal is inert and drawn underneath it.
   function place() {
     const r = button.current?.getBoundingClientRect();
     if (!r) return;
@@ -66,6 +69,7 @@ export function Select({
 
   function show(index = Math.max(0, selectedIndex)) {
     place();
+    setHost(root.current?.closest("dialog") ?? document.body);
     setActive(index);
     setOpen(true);
   }
@@ -193,6 +197,7 @@ export function Select({
         <ChevronDown className={`size-4 shrink-0 text-muted transition duration-200 ease-out-soft ${open ? "rotate-180 text-pine" : ""}`} aria-hidden />
       </button>
       {open &&
+        host &&
         createPortal(
           <ul
             ref={list}
@@ -230,7 +235,7 @@ export function Select({
               );
             })}
           </ul>,
-          document.body,
+          host,
         )}
     </div>
   );

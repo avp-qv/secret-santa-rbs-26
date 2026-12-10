@@ -29,6 +29,7 @@ behaviour. This file is the quick hand-over for a new session.
 | 8 | Break-glass emergency access + audit log viewer | ✅ done |
 | 10 | UI polish (Christmas theme, interactive tree, lights, transitions) | ✅ done; 2026-12-01: Santa loader + blur overlay, admin redesign, timeline polish |
 | — | **Wish pictures** (up to 3 photos per wish, shrunk in the browser to ≤30 KB WebP, stored in Neon Object Storage; 3D "Peek inside" gift reveal, cards fan out, click to enlarge) | ✅ done 2026-12-02; 0011 + 0012 applied to Neon |
+| — | **Hint Board** (`/hints`: anonymous clues from Santas for their own Child, signed comments + @mention guesses with a suspects tally, admin hide) | ✅ done 2026-12-10; 0013 applied to Neon. Admins can hide or delete hints/comments. Desktop nav: no icons below xl, name only in the user menu (7 tabs must fit on one line) |
 | — | **Big Reveal page** (admin moves locked → revealed; everyone sees their own Santa; optional full list) | ⏳ not started |
 | 9 | **Hardening** (strict CSP with nonces, log/error leak review, `npm audit`, Playwright e2e + privacy tests, 30-day data retention clean-up) | ⏸ skipped for now at the user's request |
 | 11 | **Deploy** (Vercel + Neon Postgres, production secrets incl. `SANTA_MASTER_KEY` + backup copy, migrations, create admins Sai & Alan) | ⏳ not started |
@@ -67,14 +68,18 @@ page, then Phase 9 and Phase 11. Event dates are set by the admins in Admin → 
   password or message text.
 - Child names never go in page titles or URLs; the mission page is `no-store`; the
   wishlist board uses in-page filtering (no per-person URLs).
+- Hints: no sender column, only a keyed per-generation `sender_tag`; the board has no
+  sender field, no "mine" flag and an hour-rounded time; posting checks the spin
+  **before** the recipient, then that the recipient is the sender's own Child.
 - Wish pictures: the board loads **every** picture up front (never lazily), so peeking
   makes no request of its own; My Mission inlines the Child's pictures as data URIs.
 
 ## Code map
 
 ```
-db/migrations/              SQL migrations 0001–0012 (schema, security, announcement, voting
-                            status, break-glass, activities, …, wishlist links + note, pictures ×3)
+db/migrations/              SQL migrations 0001–0013 (schema, security, announcement, voting
+                            status, break-glass, activities, …, wishlist links + note, pictures ×3,
+                            hint board + comments)
 scripts/                    db-local.sh (private Postgres), migrate.ts, create-admin.ts,
                             storage-check.mts (`npm run storage:check`: bucket round trip;
                             .mts because files-sdk is ESM-only and tsx loads .ts as CJS)
@@ -123,8 +128,9 @@ tests/unit, tests/db        Vitest (unit + real-Postgres tests); helpers in test
 - The user often runs **their own** dev server on 3100 and edits local data (dates,
   announcement, extra users). Don't kill their server or reset their data; if a test
   needs to change it, say so and restore it.
-- Checks: `npm run typecheck`, `npm run lint`, `npm test` (231 tests; rebuilds the
-  `santa_test` DB), `npm run build`.
+- Checks: `npm run typecheck`, `npm run lint`, `npm test` (304 tests; rebuilds the
+  `santa_test` DB on 54329, whose cluster lives in `~/Secret_Santa_2026`: start it with
+  `bash scripts/db-local.sh start` from there), `npm run build`.
 - Local dev accounts (dev DB only): `sai` / `north-pole-2026` (admin),
   `alan` / `reindeer-games-26` (admin), `rahul` / `snowman-builder-9`, plus `priya`
   (password unknown; reset via Admin → People). Admins can be created or reset with

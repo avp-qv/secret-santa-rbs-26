@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronDown, Gift, House, KeyRound, LogOut, Menu, MessagesSquare, ShieldCheck, Sparkles, UtensilsCrossed, X } from "lucide-react";
+import { BookOpen, ChevronDown, Gift, House, KeyRound, Lightbulb, LogOut, Menu, MessagesSquare, ShieldCheck, Sparkles, UtensilsCrossed, X } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 
 const NAV = [
@@ -11,6 +11,7 @@ const NAV = [
   { href: "/mission", label: "My mission", icon: Sparkles, match: (p: string) => p.startsWith("/mission") },
   { href: "/wishlist", label: "Wishlists", icon: Gift, match: (p: string) => p.startsWith("/wishlist") },
   { href: "/messages", label: "Messages", icon: MessagesSquare, match: (p: string) => p.startsWith("/messages") },
+  { href: "/hints", label: "Hint Board", icon: Lightbulb, match: (p: string) => p.startsWith("/hints") },
   { href: "/dinner", label: "Team Dinner", icon: UtensilsCrossed, match: (p: string) => p.startsWith("/dinner") },
   { href: "/rules", label: "Rules", icon: BookOpen, match: (p: string) => p.startsWith("/rules") },
 ];
@@ -47,7 +48,8 @@ function Count({ n }: { n: number }) {
 export function MainNav({ unread }: { unread: number }) {
   const pathname = usePathname();
   return (
-    <ul className="hidden items-center gap-1 lg:flex">
+    // Labels never wrap. Between lg and xl the icons drop out so everything fits on one line.
+    <ul className="hidden items-center gap-0.5 lg:flex xl:gap-1">
       {NAV.map(({ href, label, icon: Icon, match }) => {
         const on = match(pathname);
         return (
@@ -55,11 +57,11 @@ export function MainNav({ unread }: { unread: number }) {
             <Link
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`relative inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition duration-200 ease-out-soft ${
+              className={`relative inline-flex min-h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap transition duration-200 ease-out-soft xl:px-3 ${
                 on ? "bg-white/12 text-gold" : "text-cream/85 hover:bg-white/8 hover:text-cream"
               }`}
             >
-              <Icon className="size-4" aria-hidden />
+              <Icon className="hidden size-4 shrink-0 xl:block" aria-hidden />
               {label}
               {href === "/messages" && <Count n={unread} />}
             </Link>
@@ -143,7 +145,8 @@ export function UserMenu({ name, isAdmin }: { name: string; isAdmin: boolean }) 
         className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full py-1 pr-2 pl-1 text-cream transition duration-200 ease-out-soft hover:bg-white/10 active:scale-[0.97]"
       >
         <span className="inline-flex size-9 items-center justify-center rounded-full bg-gold font-bold text-pine-deep">{initials}</span>
-        <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{name}</span>
+        {/* Next to seven tabs there's no room for the name on desktop; the menu shows it. */}
+        <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline lg:sr-only">{name}</span>
         <ChevronDown className={`size-4 transition duration-200 ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       <div
@@ -152,6 +155,10 @@ export function UserMenu({ name, isAdmin }: { name: string; isAdmin: boolean }) 
           open ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0"
         }`}
       >
+        <p className="truncate border-b border-gold/25 px-3 pt-1.5 pb-2.5 text-sm">
+          <span className="block text-xs text-muted">Signed in as</span>
+          <span className="font-bold text-ink">{name}</span>
+        </p>
         {isAdmin && (
           <Link role="menuitem" href="/admin" onClick={close} className={item}>
             <ShieldCheck className="size-4 text-pine" aria-hidden /> Admin
