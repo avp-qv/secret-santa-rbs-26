@@ -64,6 +64,60 @@ function Reindeer({ x, y, nose, delay }: { x: number; y: number; nose: string; d
   );
 }
 
+/**
+ * Santa, his presents, the sleigh and two reindeer, in the loader's 360×200
+ * SVG coordinates (the team spans roughly x 50–330, y 40–150). Gallops and
+ * bobs via the ld-* classes in globals.css.
+ */
+export function SleighTeam() {
+  return (
+    <g className="ld-team">
+      {/* sparkle trail */}
+      {[0, 1, 2, 3].map((i) => (
+        <circle key={i} cx="54" cy={142 - i * 3} r={2.4 - i * 0.4} fill="#ffd166" className="ld-trail" style={{ "--d": `${i * 0.18}s` } as React.CSSProperties} />
+      ))}
+
+      {/* reins */}
+      <path d="M160 92 Q196 104 226 96 Q246 92 258 90" fill="none" stroke="#6b4226" strokeWidth="1.4" />
+
+      <Reindeer x={218} y={98} nose="#4a2c18" delay="0.15s" />
+      <Reindeer x={268} y={84} nose="#ff3b3b" delay="0s" />
+
+      {/* presents piled in the back */}
+      <rect x="74" y="78" width="26" height="22" rx="2.5" fill="#2f5a45" />
+      <rect x="85" y="78" width="4" height="22" fill="#fff4d6" />
+      <rect x="99" y="84" width="20" height="16" rx="2" fill="#e2b04a" />
+      <rect x="107" y="84" width="4" height="16" fill="#a4161a" />
+      <g transform="rotate(-9 92 70)">
+        <rect x="82" y="62" width="20" height="17" rx="2" fill="#c81d25" />
+        <rect x="90" y="62" width="4" height="17" fill="#ffd166" />
+        <ellipse cx="88" cy="59" rx="5" ry="3" fill="none" stroke="#ffd166" strokeWidth="2.2" />
+        <ellipse cx="96" cy="59" rx="5" ry="3" fill="none" stroke="#ffd166" strokeWidth="2.2" />
+      </g>
+
+      {/* Santa */}
+      <path d="M120 102 Q119 78 135 75 Q151 78 151 102 Z" fill="#c81d25" />
+      <rect x="120" y="93" width="31" height="5" fill="#2b2118" />
+      <rect x="132" y="92" width="7" height="7" rx="1" fill="none" stroke="#ffd166" strokeWidth="1.6" />
+      <path d="M146 82 Q154 86 160 90" fill="none" stroke="#c81d25" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="161" cy="91" r="3.6" fill="#2f5a45" />
+      <circle cx="137" cy="66" r="8.5" fill="#f3c9a8" />
+      <path d="M128 66 Q129 83 137 85 Q145 83 146 66 Q137 72 128 66 Z" fill="#ffffff" />
+      <circle cx="141" cy="64" r="1.1" fill="#2b2118" />
+      <circle cx="143" cy="68" r="2" fill="#f19a8a" opacity="0.7" />
+      <path d="M128 61 L146 61 Q143 47 133 46 Q123 46 116 55 Z" fill="#c81d25" />
+      <rect x="126" y="58.5" width="22" height="5.5" rx="2.75" fill="#ffffff" />
+      <circle cx="116" cy="55.5" r="3.8" fill="#ffffff" />
+
+      {/* the sleigh */}
+      <path d="M68 118 Q64 98 84 98 L150 98 Q166 98 170 82 Q176 98 168 114 Q160 134 128 134 L92 134 Q70 134 68 118 Z" fill="#a4161a" />
+      <path d="M68 118 Q64 98 84 98 L150 98 Q166 98 170 82 Q176 98 168 114 Q160 134 128 134 L92 134 Q70 134 68 118 Z" fill="#000" opacity="0.08" transform="translate(0 6)" />
+      <path d="M74 122 Q110 130 162 112" fill="none" stroke="#ffd166" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M90 134 V146 M140 134 V146 M60 140 Q58 147 66 147 L162 147 Q182 147 184 132" fill="none" stroke="#d4a94f" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  );
+}
+
 export function SantaLoader({ label = "Santa is on his way", className = "min-h-[40vh] px-4 py-8" }: { label?: string; className?: string }) {
   return (
     <div role="status" aria-live="polite" className={`ld-root flex flex-col items-center justify-center gap-3 text-center ${className}`}>
@@ -92,56 +146,7 @@ export function SantaLoader({ label = "Santa is on his way", className = "min-h-
           <Hills y={180} fill="#eef3f0" className="ld-near" />
 
           {/* the whole team bobs as it flies */}
-          <g className="ld-team">
-            {/* sparkle trail */}
-            {[0, 1, 2, 3].map((i) => (
-              <circle key={i} cx="54" cy={142 - i * 3} r={2.4 - i * 0.4} fill="#ffd166" className="ld-trail" style={{ "--d": `${i * 0.18}s` } as React.CSSProperties} />
-            ))}
-
-            {/* reins */}
-            <path d="M160 92 Q196 104 226 96 Q246 92 258 90" fill="none" stroke="#6b4226" strokeWidth="1.4" />
-
-            <Reindeer x={218} y={98} nose="#4a2c18" delay="0.15s" />
-            <Reindeer x={268} y={84} nose="#ff3b3b" delay="0s" />
-
-            {/* presents piled in the back */}
-            <rect x="74" y="78" width="26" height="22" rx="2.5" fill="#2f5a45" />
-            <rect x="85" y="78" width="4" height="22" fill="#fff4d6" />
-            <rect x="99" y="84" width="20" height="16" rx="2" fill="#e2b04a" />
-            <rect x="107" y="84" width="4" height="16" fill="#a4161a" />
-            <g transform="rotate(-9 92 70)">
-              <rect x="82" y="62" width="20" height="17" rx="2" fill="#c81d25" />
-              <rect x="90" y="62" width="4" height="17" fill="#ffd166" />
-              <ellipse cx="88" cy="59" rx="5" ry="3" fill="none" stroke="#ffd166" strokeWidth="2.2" />
-              <ellipse cx="96" cy="59" rx="5" ry="3" fill="none" stroke="#ffd166" strokeWidth="2.2" />
-            </g>
-
-            {/* Santa */}
-            <path d="M120 102 Q119 78 135 75 Q151 78 151 102 Z" fill="#c81d25" />
-            <rect x="120" y="93" width="31" height="5" fill="#2b2118" />
-            <rect x="132" y="92" width="7" height="7" rx="1" fill="none" stroke="#ffd166" strokeWidth="1.6" />
-            <path d="M146 82 Q154 86 160 90" fill="none" stroke="#c81d25" strokeWidth="6" strokeLinecap="round" />
-            <circle cx="161" cy="91" r="3.6" fill="#2f5a45" />
-            <circle cx="137" cy="66" r="8.5" fill="#f3c9a8" />
-            <path d="M128 66 Q129 83 137 85 Q145 83 146 66 Q137 72 128 66 Z" fill="#ffffff" />
-            <circle cx="141" cy="64" r="1.1" fill="#2b2118" />
-            <circle cx="143" cy="68" r="2" fill="#f19a8a" opacity="0.7" />
-            <path d="M128 61 L146 61 Q143 47 133 46 Q123 46 116 55 Z" fill="#c81d25" />
-            <rect x="126" y="58.5" width="22" height="5.5" rx="2.75" fill="#ffffff" />
-            <circle cx="116" cy="55.5" r="3.8" fill="#ffffff" />
-
-            {/* the sleigh */}
-            <path d="M68 118 Q64 98 84 98 L150 98 Q166 98 170 82 Q176 98 168 114 Q160 134 128 134 L92 134 Q70 134 68 118 Z" fill="#a4161a" />
-            <path d="M68 118 Q64 98 84 98 L150 98 Q166 98 170 82 Q176 98 168 114 Q160 134 128 134 L92 134 Q70 134 68 118 Z" fill="#000" opacity="0.08" transform="translate(0 6)" />
-            <path d="M74 122 Q110 130 162 112" fill="none" stroke="#ffd166" strokeWidth="2.5" strokeLinecap="round" />
-            <path
-              d="M90 134 V146 M140 134 V146 M60 140 Q58 147 66 147 L162 147 Q182 147 184 132"
-              fill="none"
-              stroke="#d4a94f"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          </g>
+          <SleighTeam />
         </svg>
       </div>
 

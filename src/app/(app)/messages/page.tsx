@@ -5,7 +5,9 @@ import { Badge, Button, EmptyState, PageHeader, Surface } from "@/components/ui"
 import { formatDateTimeIST } from "@/lib/format";
 import { requireMember } from "@/lib/server/auth/current-user";
 import { getNotices, getThread, messageQuota, threadsToken, type MessageQuota, type Thread, type ThreadSide } from "@/lib/server/messages";
+import { getGroupChat, groupChatToken } from "@/lib/server/group-chat";
 import { dismissNoticeAction } from "./actions";
+import { GroupChat } from "./group-chat";
 import { ComposeForm, ReportButton } from "./message-forms";
 import { MessagePoller, MessageTabs, NewBadge } from "./message-tabs";
 
@@ -108,18 +110,20 @@ function Conversation({ side, thread, quota }: { side: ThreadSide; thread: Threa
 
 export default async function MessagesPage() {
   const user = await requireMember();
-  const [santaThread, childThread, notices, token, quota] = await Promise.all([
+  const [santaThread, childThread, notices, token, quota, group, groupToken] = await Promise.all([
     getThread(user, "santa"),
     getThread(user, "child"),
     getNotices(user),
     threadsToken(user),
     messageQuota(user),
+    getGroupChat(user),
+    groupChatToken(user),
   ]);
   const newIn = (t: Thread) => (t.kind === "ok" ? t.messages.filter((m) => m.isNew).map((m) => m.id) : []);
 
   return (
     <Page className="mx-auto max-w-3xl">
-      <PageHeader icon={MessagesSquare} title="Messages" subtitle="Anonymous chats with your Secret Santa and your Child." />
+      <PageHeader icon={MessagesSquare} title="Messages" subtitle="Anonymous chats with your Secret Santa and your Child, plus a group chat with the whole team." />
 
       {notices.map((n) => (
         <div key={n.id} className="rise flex flex-wrap items-center gap-3 rounded-2xl border border-santa/30 bg-santa/5 p-4">
@@ -134,10 +138,15 @@ export default async function MessagesPage() {
         </div>
       ))}
 
-      <MessagePoller token={token} />
+      <MessagePoller token={`${token}|${groupToken}`} />
       <MessageTabs
         santaPanel={<Conversation side="santa" thread={santaThread} quota={quota} />}
         childPanel={<Conversation side="child" thread={childThread} quota={quota} />}
+        groupPanel={
+          <Surface>
+            <GroupChat messages={group.messages} members={group.members} isAdmin={user.role === "admin"} />
+          </Surface>
+        }
         newSanta={newIn(santaThread)}
         newChild={newIn(childThread)}
       />

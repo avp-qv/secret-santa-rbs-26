@@ -12,6 +12,7 @@ import { drawCycle, validateCycle, type Exclusion } from "./cycle";
 
 export const MIN_PARTICIPANTS = 3;
 export const RESET_CONFIRMATION = "RESET";
+export const REVEAL_CONFIRMATION = "REVEAL";
 
 /** Everything the admin dashboard may know about the draw: states and counts, never pairs. */
 export type DrawStatus = {
@@ -139,6 +140,23 @@ export async function lockAssignments(admin: SessionUser): Promise<void> {
     await transition(tx, admin, "generated", "locked");
     await tx`UPDATE generations SET locked_at = now() WHERE status = 'active'`;
     await writeAudit(tx, { actor: admin, action: "draw.locked" });
+  });
+}
+
+/**
+ * The Big Reveal: after this every member sees the whole draw (who was whose
+ * Santa) and who wrote each hint. There is no way back, so it needs the typed
+ * confirmation, and only a locked draw can be revealed.
+ */
+export async function revealDraw(admin: SessionUser, confirmation: unknown): Promise<void> {
+  assertAdmin(admin);
+  if (confirmation !== REVEAL_CONFIRMATION) throw new UserError(`Type ${REVEAL_CONFIRMATION} to confirm.`);
+  await db().begin(async (tx) => {
+    const [s] = await tx<{ state: EventState }[]>`SELECT state FROM event_settings FOR UPDATE`;
+    if (s.state === "revealed") throw new UserError("The Big Reveal has already happened.");
+    if (s.state !== "locked") throw new UserError("Lock the draw before the Big Reveal.");
+    await transition(tx, admin, "locked", "revealed");
+    await writeAudit(tx, { actor: admin, action: "draw.revealed" });
   });
 }
 

@@ -146,13 +146,28 @@ describe("anonymity", () => {
 
     for (const viewer of players.filter((p) => p.id !== santa.id)) {
       const board = await getHintBoard(viewer);
-      expect(Object.keys(board.hints[0]).sort()).toEqual(["body", "comments", "hidden", "id", "postedHour", "recipient", "recipientName"]);
+      expect(Object.keys(board.hints[0]).sort()).toEqual(["author", "body", "comments", "hidden", "id", "postedHour", "recipient", "recipientName"]);
+      expect(board.hints[0].author).toBeNull();
+      expect(board.revealed).toBe(false);
       const json = JSON.stringify(board.hints);
       for (const leak of [santa.id, santa.username, santa.displayName]) expect(json).not.toContain(leak);
       expect(board.mine).toEqual([]);
     }
     // Only the sender sees it among their own hints.
     expect((await getHintBoard(santa)).mine.map((h) => h.body)).toEqual(["I always bring cake"]);
+  });
+
+  it("names the author of every hint once the Big Reveal has happened, and not before", async () => {
+    await drawn(6);
+    const santa = plainSanta();
+    await spin(santa);
+    await postHint(santa, childFor(santa).username, "I always bring cake");
+    const viewer = players.find((p) => p.id !== santa.id)!;
+
+    await owner`UPDATE santa.event_settings SET state = 'revealed'`;
+    const board = await getHintBoard(viewer);
+    expect(board.revealed).toBe(true);
+    expect(board.hints[0].author).toEqual({ username: santa.username, displayName: santa.displayName });
   });
 
   it("shows only the hour (in India time), never the exact time", async () => {

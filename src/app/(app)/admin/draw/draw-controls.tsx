@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Lock, Shuffle, TriangleAlert, UserRoundX } from "lucide-react";
+import { Lock, PartyPopper, Shuffle, TriangleAlert, UserRoundX } from "lucide-react";
 import { ConfirmForm } from "@/components/confirm-form";
 import { Button, FormMessage, inputClass } from "@/components/ui";
 import type { EventState } from "@/lib/server/event";
@@ -85,6 +85,42 @@ export function DrawControls({ state, activeCount, spunCount }: { state: EventSt
             </Button>
           </div>
         </form>
+      )}
+
+      {state === "locked" && (
+        <ConfirmForm
+          action={act}
+          confirm={{
+            title: "Start the Big Reveal?",
+            message: (
+              <>
+                Everyone will see <strong>every pairing</strong> and who wrote each hint. Spinning, messaging and new hints close.
+                This can&apos;t be undone.
+              </>
+            ),
+            confirmLabel: "Reveal everything",
+            icon: PartyPopper,
+            typeToConfirm: { value: "REVEAL", field: "confirmation", label: "Type REVEAL to confirm" },
+          }}
+          className="reveal-panel relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-santa to-berry p-5 text-cream shadow-[var(--shadow-lift)] sm:p-6"
+        >
+          <p className="flex items-center gap-2 font-script text-3xl leading-none text-gold">
+            <PartyPopper className="size-6" aria-hidden /> The Big Reveal
+          </p>
+          <p className="mt-2 max-w-xl text-sm text-cream/90">
+            Once everyone has their gifts, press the big button. Everyone&apos;s Reveal tab opens on the spot: who was whose Santa,
+            who wrote every hint and the detective awards.
+            {spunCount < activeCount && ` (${activeCount - spunCount} of ${activeCount} still haven't spun; they'll just find out with everyone else.)`}
+          </p>
+          <button
+            name="op"
+            value="reveal"
+            disabled={pending}
+            className="mt-4 inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-2xl bg-gold px-6 text-lg font-bold text-pine-deep shadow-[var(--shadow-soft)] transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-55"
+          >
+            <PartyPopper className="size-5" aria-hidden /> Reveal the Secret Santas
+          </button>
+        </ConfirmForm>
       )}
 
       {state === "locked" && (

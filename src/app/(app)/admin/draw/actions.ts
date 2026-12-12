@@ -7,12 +7,16 @@ import {
   generateAssignments,
   lockAssignments,
   resetAssignments,
+  revealDraw,
   setRegistrationOpen,
 } from "@/lib/server/draw/admin";
 
 function refresh() {
   revalidatePath("/admin/draw");
   revalidatePath("/");
+  revalidatePath("/reveal");
+  revalidatePath("/hints");
+  revalidatePath("/mission");
 }
 
 export async function drawAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -37,6 +41,10 @@ export async function drawAction(_prev: ActionState, form: FormData): Promise<Ac
       case "reset":
         await resetAssignments(admin, form.get("confirmation"));
         break;
+      case "reveal":
+        await revealDraw(admin, form.get("confirmation"));
+        refresh();
+        return { success: "It's out! Everyone can see the Big Reveal now." };
       default:
         return { error: "Unknown action." };
     }

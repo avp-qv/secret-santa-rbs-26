@@ -1,12 +1,13 @@
-import { BookOpen, CalendarDays, Wallet } from "lucide-react";
+import { BookOpen, Wallet } from "lucide-react";
 import { SimpleMarkdown } from "@/components/simple-markdown";
 import { Page } from "@/components/page";
 import { PageHeader, Surface } from "@/components/ui";
-import { formatDateTimeIST, formatInr } from "@/lib/format";
+import { formatInr } from "@/lib/format";
 import { requireMember } from "@/lib/server/auth/current-user";
 import { getEventInfo } from "@/lib/server/event";
+import { FeedbackForm } from "./feedback-form";
 
-export const metadata = { title: "Rules & timeline · RBS Secret Santa" };
+export const metadata = { title: "Rules & feedback · RBS Secret Santa" };
 
 export default async function RulesPage() {
   const user = await requireMember();
@@ -14,7 +15,7 @@ export default async function RulesPage() {
 
   return (
     <Page className="mx-auto max-w-3xl">
-      <PageHeader icon={BookOpen} title="Rules & timeline" subtitle="Everything you need to know to be a brilliant Secret Santa." />
+      <PageHeader icon={BookOpen} title="Rules & feedback" subtitle="How to be a brilliant Secret Santa, and how we can make the next one even better." />
 
       {info.budgetInr !== null && (
         <p className="rise inline-flex items-center gap-2 rounded-2xl border border-gold/40 bg-gold/15 px-4 py-2.5 font-bold text-gold-ink">
@@ -28,27 +29,11 @@ export default async function RulesPage() {
       </Surface>
 
       <Surface className="rise" style={{ "--i": 2 } as React.CSSProperties}>
-        <h2 className="mb-4 font-script text-3xl text-pine">Timeline</h2>
-        {info.timeline.length > 0 && (
-          <ol className="relative space-y-4 border-l-2 border-dashed border-gold/50 pl-6">
-            {info.timeline.map((t) => (
-              <li key={t.label} className="relative">
-                <span aria-hidden className="absolute top-0.5 -left-[35px] inline-flex size-6 items-center justify-center rounded-full bg-pine text-gold ring-4 ring-paper">
-                  <CalendarDays className="size-3.5" />
-                </span>
-                <p className="font-bold">{t.label}</p>
-                <p className="text-sm text-muted">{formatDateTimeIST(t.at)}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-        {info.timelineMd ? (
-          <div className="mt-5">
-            <SimpleMarkdown source={info.timelineMd} />
-          </div>
-        ) : (
-          info.timeline.length === 0 && <p className="text-muted">Dates will be announced soon.</p>
-        )}
+        <h2 className="font-script text-3xl text-pine">Feedback</h2>
+        <p className="mt-1 mb-4 text-muted">
+          How much did you enjoy this Secret Santa? What worked, what didn&apos;t, and what should we change next year? Or tell the admins anything else you like. Only the admins read this.
+        </p>
+        <FeedbackForm />
       </Surface>
     </Page>
   );

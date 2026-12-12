@@ -36,8 +36,8 @@ export const NEXT_STEP: Record<EventState, { text: string; cta?: { href: string;
     cta: { href: "/admin/draw", label: "Lock the draw" },
   },
   locked: {
-    text: "The gift exchange is under way. Keep an eye on reports and the dinner vote.",
-    cta: { href: "/admin/reports", label: "Check reports" },
+    text: "The gift exchange is under way. Once everyone has their gifts, start the Big Reveal.",
+    cta: { href: "/admin/draw", label: "Big Reveal" },
   },
   revealed: { text: "The Big Reveal is done. What a season!" },
 };

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { Flag, LayoutDashboard, ScrollText, Settings, ShieldCheck, Shuffle, Siren, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Flag, LayoutDashboard, MessageSquareHeart, ScrollText, Settings, ShieldCheck, Shuffle, Siren, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -20,6 +20,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Community",
     items: [
       { href: "/admin/reports", label: "Reports", icon: Flag },
+      { href: "/admin/feedback", label: "Feedback", icon: MessageSquareHeart },
       { href: "/admin/dinner", label: "Dinner & activities", icon: UtensilsCrossed },
     ],
   },

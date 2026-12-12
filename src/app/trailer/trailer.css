@@ -1,0 +1,116 @@
+/* Trailer (dev-only). Everything is driven by custom properties that the
+ * engine in trailer.tsx sets from one clock; these rules only map them onto
+ * transform / opacity / filter. */
+
+.tr-root {
+  font-family: var(--font-sans);
+}
+
+/* Each scene's camera slowly pushes in while the scene is on screen (--s: 0 → 1). */
+.tr-cam {
+  transform: scale(calc(1.055 - var(--s, 0) * 0.055));
+  transform-origin: 50% 50%;
+}
+
+/* Text and cards rising in: --k 0 → 1. */
+.tr-rise {
+  opacity: var(--k, 0);
+  transform: translateY(calc((1 - var(--k, 0)) * 34px));
+  filter: blur(calc((1 - var(--k, 0)) * 10px));
+}
+.tr-pop {
+  opacity: var(--k, 0);
+  transform: translateY(calc((1 - var(--k, 0)) * 18px)) scale(calc(0.9 + var(--k, 0) * 0.1));
+}
+.tr-fade {
+  opacity: var(--k, 0);
+}
+.tr-unfade {
+  opacity: calc(1 - var(--k, 0));
+}
+/* Shown from --k's start until --x's end. */
+.tr-span {
+  opacity: calc(var(--k, 0) * (1 - var(--x, 0)));
+}
+
+/* The sleigh crosses the sky on an arc. */
+.tr-sleigh {
+  transform: translate(calc(-1000px + var(--k, 0) * 3200px), calc(var(--arc, 0) * -110px)) rotate(calc(-4deg + var(--k, 0) * 6deg));
+}
+
+/* Title letters spread in. */
+.tr-title {
+  opacity: var(--k, 0);
+  letter-spacing: calc((1 - var(--k, 0)) * 0.12em);
+  filter: blur(calc((1 - var(--k, 0)) * 14px));
+  text-shadow:
+    0 0 calc(var(--k, 0) * 40px) rgb(255 214 102 / 0.55),
+    0 6px 24px rgb(0 0 0 / 0.35);
+}
+
+/* Wishlist demo */
+.tr-select-list {
+  opacity: calc(var(--open, 0) * (1 - var(--close, 0)));
+  transform: translateY(calc((1 - var(--open, 0)) * -8px)) scale(calc(0.97 + var(--open, 0) * 0.03));
+  transform-origin: top;
+}
+.tr-press {
+  transform: scale(calc(1 - var(--press, 0) * 0.06));
+}
+.tr-hl {
+  background: rgb(251 246 236 / var(--hl, 0));
+}
+
+/* Bars that grow to --w. */
+.tr-bar {
+  transform-origin: left;
+  transform: scaleX(calc(var(--k, 0) * var(--w, 1)));
+}
+
+/* Cursor click ring (--c is a 0 → 1 → 0 bump). */
+.tr-ring {
+  opacity: calc(var(--c, 0) * 0.9);
+  transform: translate(-50%, -50%) scale(calc(0.4 + var(--c, 0) * 1.1));
+}
+
+@keyframes tr-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.tr-caret {
+  animation: tr-caret 1s steps(1) infinite;
+}
+
+@keyframes tr-dots {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+.tr-dot {
+  animation: tr-dots 0.9s ease-in-out infinite;
+}
+
+@keyframes tr-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(260px, 120px) scale(1.25);
+  }
+}
+.tr-leak {
+  animation: tr-drift 18s ease-in-out infinite;
+}

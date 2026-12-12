@@ -5,6 +5,7 @@ import { writeAudit } from "./audit";
 import { hintSenderTag } from "./crypto";
 import { db } from "./db";
 import { getSpinStatus, spunChildId } from "./draw/mission";
+import { hintAuthorsIfRevealed } from "./draw/reveal";
 import { DRAWN_STATES, lockedEventState, peekEvent } from "./draw/state";
 import { UserError } from "./errors";
 import type { EventState } from "./event";
@@ -22,6 +23,7 @@ import { multiLine } from "./text";
 // to other people says who wrote a hint: the board carries no sender field, no
 // "mine" flag and only an hour-rounded time. Posting takes the sender from the
 // session and is accepted only for the sender's own Child, after their spin.
+// Only the Big Reveal (when every pairing goes public anyway) unmasks authors.
 //
 // Comments under a hint are signed (they name their author, like any chat
 // between teammates) and can @mention people. A guess is a comment that
@@ -63,6 +65,8 @@ export type MyHint = {
 export type BoardHint = MyHint & {
   /** Oldest first. */
   comments: HintComment[];
+  /** Who wrote it: always null until the Big Reveal unmasks every hint. */
+  author: { username: string; displayName: string } | null;
 };
 
 export type HintPosting =
@@ -77,6 +81,8 @@ export type HintBoard = {
   posting: HintPosting;
   /** The caller's own hints. Shown only to them, tucked away in the posting dialog. */
   mine: MyHint[];
+  /** The Big Reveal has happened: the hints carry their authors. */
+  revealed: boolean;
 };
 
 const bodySchema = z
@@ -143,11 +149,20 @@ export async function getHintBoard(user: SessionUser): Promise<HintBoard> {
 
   const byHint = new Map<string, HintComment[]>();
   for (const { hintId, ...c } of comments) byHint.set(hintId, [...(byHint.get(hintId) ?? []), c]);
+  const authors = state === "revealed" ? await hintAuthorsIfRevealed() : new Map<string, string>();
+  const authorIds = [...new Set(authors.values())];
+  const people = authorIds.length
+    ? new Map(
+        (await db()<{ id: string; username: string; displayName: string }[]>`
+          SELECT id, username, display_name AS "displayName" FROM users WHERE id = ANY(${authorIds}::uuid[])`).map(({ id, ...p }) => [id, p]),
+      )
+    : new Map<string, { username: string; displayName: string }>();
   return {
-    hints: hints.map((h) => ({ ...h, comments: byHint.get(h.id) ?? [] })),
+    hints: hints.map((h) => ({ ...h, comments: byHint.get(h.id) ?? [], author: people.get(authors.get(h.id) ?? "") ?? null })),
     members: members.map(({ id, ...m }) => ({ ...m, isMe: id === user.id })),
     posting,
     mine: [...mine],
+    revealed: state === "revealed",
   };
 }
 

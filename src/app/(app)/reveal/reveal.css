@@ -1,0 +1,90 @@
+/* The Big Reveal. Looping effects carry `fx` (see globals.css) so reduced
+   motion and the effects switch stop them. Transform and opacity only. */
+
+@keyframes gift-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-9deg) scale(1.04);
+  }
+  20%,
+  40%,
+  60% {
+    transform: rotate(9deg) scale(1.04);
+  }
+  70% {
+    transform: rotate(0) scale(1);
+  }
+}
+.wait-gift {
+  animation: gift-shake 2.4s ease-in-out infinite;
+}
+
+@keyframes wait-glow {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.15);
+  }
+}
+.wait-glow {
+  animation: wait-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes wait-zzz {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.15);
+  }
+}
+.wait-zzz {
+  animation: wait-zzz 2.4s ease-out infinite;
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.count-pop {
+  animation: count-pop 700ms var(--ease-out-soft) both;
+}
+
+@keyframes confetti-fall {
+  from {
+    opacity: 1;
+    transform: translate(0, -20px) rotate(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift, 0), 520px) rotate(540deg);
+  }
+}
+.confetti {
+  animation: confetti-fall 2.4s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count-pop,
+  .confetti {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+}

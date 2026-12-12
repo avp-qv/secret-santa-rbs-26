@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronDown, Gift, House, KeyRound, Lightbulb, LogOut, Menu, MessagesSquare, ShieldCheck, Sparkles, UtensilsCrossed, X } from "lucide-react";
+import { BookOpen, ChevronDown, Gift, Heart, House, KeyRound, Lightbulb, LogOut, Menu, MessagesSquare, PartyPopper, ShieldCheck, Sparkles, UtensilsCrossed, X } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
 
 const NAV = [
@@ -12,7 +12,9 @@ const NAV = [
   { href: "/wishlist", label: "Wishlists", icon: Gift, match: (p: string) => p.startsWith("/wishlist") },
   { href: "/messages", label: "Messages", icon: MessagesSquare, match: (p: string) => p.startsWith("/messages") },
   { href: "/hints", label: "Hint Board", icon: Lightbulb, match: (p: string) => p.startsWith("/hints") },
+  { href: "/reveal", label: "Reveal", icon: PartyPopper, match: (p: string) => p.startsWith("/reveal") },
   { href: "/dinner", label: "Team Dinner", icon: UtensilsCrossed, match: (p: string) => p.startsWith("/dinner") },
+  { href: "/thanks", label: "Thanks Santa", icon: Heart, match: (p: string) => p.startsWith("/thanks") },
   { href: "/rules", label: "Rules", icon: BookOpen, match: (p: string) => p.startsWith("/rules") },
 ];
 

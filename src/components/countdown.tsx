@@ -30,7 +30,7 @@ export function Countdown({ target, serverNow }: { target: string; serverNow: st
 }
 
 /** Big day / hour / minute / second tiles for the dashboard hero. */
-export function CountdownTiles({ target, serverNow }: { target: string; serverNow: string }) {
+export function CountdownTiles({ target, serverNow, className = "" }: { target: string; serverNow: string; className?: string }) {
   const now = useNow(serverNow, 1000);
   const ms = Math.max(0, Date.parse(target) - now);
   const parts = [
@@ -40,7 +40,7 @@ export function CountdownTiles({ target, serverNow }: { target: string; serverNo
     { label: "secs", value: Math.floor(ms / 1000) % 60 },
   ];
   return (
-    <div className="flex gap-2" role="timer" aria-label={timeUntil(Date.parse(target), now) ?? "now"}>
+    <div className={`flex gap-2 ${className}`} role="timer" aria-label={timeUntil(Date.parse(target), now) ?? "now"}>
       {parts.map((p) => (
         <div key={p.label} className="w-16 rounded-2xl border border-white/15 bg-white/10 px-2 py-2 text-center backdrop-blur-sm" aria-hidden>
           {/* Keyed on the value so each change re-runs the small pop animation. */}

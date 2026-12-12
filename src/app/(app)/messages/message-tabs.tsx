@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui";
 import { markThreadReadAction, pollMessagesAction } from "./actions";
 
 type Side = "santa" | "child";
+type Tab = Side | "group";
 
 // Ids that were unread when first shown. Kept in state so the "New" labels stay
 // for this visit even after the read refresh re-renders the page.
@@ -28,23 +29,25 @@ export function MessagePoller({ token }: { token: string }) {
 export function MessageTabs({
   santaPanel,
   childPanel,
+  groupPanel,
   newSanta,
   newChild,
 }: {
   santaPanel: ReactNode;
   childPanel: ReactNode;
+  groupPanel: ReactNode;
   newSanta: string[];
   newChild: string[];
 }) {
-  const [tab, setTab] = useState<Side>(newChild.length > 0 && newSanta.length === 0 ? "child" : "santa");
+  const [tab, setTab] = useState<Tab>(newChild.length > 0 && newSanta.length === 0 ? "child" : "santa");
   const [seenAsNew, setSeenAsNew] = useState<ReadonlySet<string>>(() => new Set([...newSanta, ...newChild]));
   const fresh = [...newSanta, ...newChild].filter((id) => !seenAsNew.has(id));
   if (fresh.length > 0) setSeenAsNew(new Set([...seenAsNew, ...fresh]));
 
   const marking = useRef(false);
-  const activeNew = tab === "santa" ? newSanta.length : newChild.length;
+  const activeNew = tab === "santa" ? newSanta.length : tab === "child" ? newChild.length : 0;
   useEffect(() => {
-    if (activeNew === 0 || marking.current) return;
+    if (tab === "group" || activeNew === 0 || marking.current) return;
     marking.current = true;
     markThreadReadAction(tab)
       .catch(() => {})
@@ -56,6 +59,7 @@ export function MessageTabs({
   const tabs = [
     { id: "santa" as const, label: "My Santa", badge: tab === "santa" ? 0 : newSanta.length },
     { id: "child" as const, label: "My Child", badge: tab === "child" ? 0 : newChild.length },
+    { id: "group" as const, label: "Group chat", badge: 0 },
   ];
 
   return (
@@ -81,7 +85,7 @@ export function MessageTabs({
         </div>
         {tabs.map((t) => (
           <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={tab !== t.id} className={tab === t.id ? "pop" : ""}>
-            {t.id === "santa" ? santaPanel : childPanel}
+            {t.id === "santa" ? santaPanel : t.id === "child" ? childPanel : groupPanel}
           </div>
         ))}
       </div>

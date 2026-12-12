@@ -44,7 +44,7 @@ export default async function DrawPage() {
             them first (People page).
           </p>
         )}
-        <DrawControls state={status.state} activeCount={status.activeCount} spunCount={gen?.spunCount ?? 0} />
+        <DrawControls state={status.state} activeCount={gen?.participantCount ?? status.activeCount} spunCount={gen?.spunCount ?? 0} />
       </section>
     </>
   );

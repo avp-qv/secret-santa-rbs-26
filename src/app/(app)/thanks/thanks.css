@@ -1,0 +1,65 @@
+/* Thanks, Santa: a Christmas-morning scene. Looping effects carry `fx`
+   (see globals.css) so reduced motion and the effects switch stop them.
+   Transform and opacity only. */
+
+/* The kids wake up: slumped and sleepy, then hop up excited. */
+@keyframes kid-wake {
+  0%,
+  35% {
+    transform: translateY(10px) rotate(-14deg) scale(0.95);
+    filter: saturate(0.6);
+  }
+  55% {
+    transform: translateY(-18px) rotate(6deg) scale(1.08);
+    filter: saturate(1.2);
+  }
+  70% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+    filter: saturate(1);
+  }
+}
+.thanks-kid {
+  animation: kid-wake 4.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+/* Sleepy "z" floats up, then vanishes once they're awake. */
+@keyframes kid-zzz {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.2);
+  }
+}
+.thanks-zzz {
+  animation: kid-zzz 4.2s ease-out infinite;
+}
+
+/* The morning sun glows softly. */
+@keyframes thanks-sun {
+  50% {
+    opacity: 0.6;
+    transform: translateX(-50%) scale(1.12);
+  }
+}
+.thanks-sun {
+  animation: thanks-sun 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thanks-kid,
+  .thanks-zzz,
+  .thanks-sun {
+    animation: none;
+  }
+}

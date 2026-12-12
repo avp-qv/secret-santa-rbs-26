@@ -4,6 +4,26 @@ import { revalidatePath } from "next/cache";
 import { runAction, type ActionState } from "@/lib/server/action";
 import { requireMember } from "@/lib/server/auth/current-user";
 import { dismissNotice, markThreadRead, reportMessage, sendMessage, threadsToken, type ThreadSide } from "@/lib/server/messages";
+import { deleteGroupMessage, groupChatToken, sendGroupMessage } from "@/lib/server/group-chat";
+
+export async function sendGroupMessageAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireMember();
+  return runAction(
+    "group.send",
+    async () => {
+      await sendGroupMessage(user, form.get("body"));
+      revalidatePath("/messages");
+      return { success: "Sent!" };
+    },
+    { form, fields: ["body"] },
+  );
+}
+
+export async function deleteGroupMessageAction(form: FormData): Promise<void> {
+  const user = await requireMember();
+  await deleteGroupMessage(user, form.get("messageId"));
+  revalidatePath("/messages");
+}
 
 /** Takes only the text and which conversation: the person is always the sender's own Santa or Child. */
 export async function sendMessageAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -51,5 +71,5 @@ export async function markThreadReadAction(side: ThreadSide): Promise<void> {
 /** Polled while the messages page is open; the page refreshes when the value changes. */
 export async function pollMessagesAction(): Promise<string> {
   const user = await requireMember();
-  return threadsToken(user);
+  return `${await threadsToken(user)}|${await groupChatToken(user)}`;
 }
