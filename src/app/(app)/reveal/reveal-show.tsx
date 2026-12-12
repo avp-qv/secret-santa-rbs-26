@@ -137,7 +137,7 @@ function Chain({ chain }: { chain: Revealed["chains"][number] }) {
           <span className="font-bold text-pine">{p.santa.displayName}</span>
           <Gift className="size-4 text-santa" aria-hidden />
           <span className="font-bold text-santa">{p.child.displayName}</span>
-          <span className="ml-auto text-xs text-muted">
+          <span className="basis-full text-xs text-muted sm:ml-auto sm:basis-auto">
             {p.hints} hint{p.hints === 1 ? "" : "s"}
             {p.right + p.wrong > 0 && ` · ${p.right} right, ${p.wrong} wrong guess${p.wrong === 1 ? "" : "es"}`}
           </span>

@@ -36,7 +36,7 @@ export default async function ThanksPage() {
             </span>
           ))}
         </div>
-        <h2 className="mt-3 font-script text-4xl text-gold sm:text-5xl">A surprise on your desk!</h2>
+        <h2 className="mt-6 font-script text-4xl text-gold sm:text-5xl">A surprise on your desk!</h2>
         <p className="mx-auto mt-2 max-w-md text-cream/90">
           You walked in, and there it was: a gift on your desk, picked just for you. Say thank you to the Santa who made your Christmas at work.
         </p>

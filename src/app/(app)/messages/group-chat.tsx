@@ -62,7 +62,7 @@ export function GroupChat({ messages, members, isAdmin }: { messages: GroupMessa
           </ol>
         )}
         <form action={action} className="space-y-2">
-          <MentionTextarea name="body" value={text} onChange={setText} maxLength={MAX} rows={2} label="Message to the group" placeholder="Say something to the group... type @ to mention" />
+          <MentionTextarea name="body" value={text} onChange={setText} maxLength={MAX} rows={2} label="Message to the group" placeholder="Message the group... type @ to tag" />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={pending || text.trim() === ""}>
               <Send className="size-4" aria-hidden />
