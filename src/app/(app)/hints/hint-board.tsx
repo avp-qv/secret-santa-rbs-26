@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, EyeOff, HatGlasses, MessageCircle, Search, Send, Trash2, Users } from "lucide-react";
+import { Clock, EyeOff, HatGlasses, MessageCircle, Reply, Search, Send, Trash2, Users, X } from "lucide-react";
 import { useActionState, useState } from "react";
 import { ConfirmForm, type ConfirmOptions } from "@/components/confirm-form";
 import { Select } from "@/components/select";
@@ -209,9 +209,11 @@ function Thread({ hint, isAdmin }: { hint: BoardHint; isAdmin: boolean }) {
         </p>
       ) : (
         <ol className="space-y-2.5">
-          {hint.comments.map((c) => (
-            <Comment key={c.id} c={c} isAdmin={isAdmin} />
-          ))}
+          {hint.comments
+            .filter((c) => !c.parentId)
+            .map((c) => (
+              <Comment key={c.id} c={c} hintId={hint.id} isAdmin={isAdmin} locked={hint.hidden} replies={hint.comments.filter((r) => r.parentId === c.id)} />
+            ))}
         </ol>
       )}
       {!hint.hidden && <CommentForm hintId={hint.id} />}
@@ -219,32 +221,55 @@ function Thread({ hint, isAdmin }: { hint: BoardHint; isAdmin: boolean }) {
   );
 }
 
-function Comment({ c, isAdmin }: { c: HintComment; isAdmin: boolean }) {
+function Comment({ c, hintId, threadId = c.id, isAdmin, locked, replies = [], isReply = false }: { c: HintComment; hintId: string; threadId?: string; isAdmin: boolean; locked: boolean; replies?: HintComment[]; isReply?: boolean }) {
+  const [replying, setReplying] = useState(false);
   return (
     <li className={`rise flex gap-2.5 ${c.hidden ? "opacity-60" : ""}`}>
-      <Avatar username={c.authorUsername} name={c.authorName} className="mt-0.5 size-8 text-xs" />
-      <div className={`min-w-0 flex-1 rounded-2xl rounded-tl-md px-3.5 py-2 ${c.isGuess ? "bg-gold/15 ring-1 ring-gold/40" : "bg-cream"}`}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span className="font-bold text-ink">
-            {c.authorName}
-            {c.mine && <span className="ml-1 font-semibold text-muted">(you)</span>}
-          </span>
-          {c.isGuess && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-px font-bold text-pine-deep">
-              <Search className="size-3" aria-hidden /> Guess
+      <Avatar username={c.authorUsername} name={c.authorName} className={`mt-0.5 text-xs ${isReply ? "size-7" : "size-8"}`} />
+      <div className="min-w-0 flex-1">
+        <div className={`rounded-2xl rounded-tl-md px-3.5 py-2 ${c.isGuess ? "bg-gold/15 ring-1 ring-gold/40" : "bg-cream"}`}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <span className="font-bold text-ink">
+              {c.authorName}
+              {c.mine && <span className="ml-1 font-semibold text-muted">(you)</span>}
             </span>
-          )}
-          <span className="text-muted">{formatDateTimeIST(c.createdAt)}</span>
-          {c.hidden && <span className="font-bold text-santa">Hidden by an admin</span>}
-        </div>
-        <p className="mt-0.5 text-sm break-words whitespace-pre-wrap">
-          <MentionText text={c.body} />
-        </p>
-        {(c.mine || isAdmin) && (
+            {c.isGuess && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-px font-bold text-pine-deep">
+                <Search className="size-3" aria-hidden /> Guess
+              </span>
+            )}
+            <span className="text-muted">{formatDateTimeIST(c.createdAt)}</span>
+            {c.hidden && <span className="font-bold text-santa">Hidden by an admin</span>}
+          </div>
+          <p className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+            <MentionText text={c.body} />
+          </p>
           <div className="mt-1 flex gap-3 text-xs">
+            {!locked && !c.hidden && (
+              <button
+                type="button"
+                aria-expanded={replying}
+                onClick={() => setReplying((r) => !r)}
+                className="inline-flex cursor-pointer items-center gap-1 font-bold text-muted transition hover:text-pine"
+              >
+                <Reply className="size-3" aria-hidden /> Reply
+              </button>
+            )}
             {c.mine && <DeleteComment commentId={c.id} />}
             {isAdmin && <HideToggle field="commentId" id={c.id} hidden={c.hidden} action={setCommentHiddenAction} what="comment" />}
             {isAdmin && !c.mine && <AdminDelete field="commentId" id={c.id} action={adminDeleteCommentAction} what="comment" />}
+          </div>
+        </div>
+        {(replies.length > 0 || replying) && (
+          <div className="mt-2 space-y-2.5">
+            {replies.length > 0 && (
+              <ol className="space-y-2.5">
+                {replies.map((r) => (
+                  <Comment key={r.id} c={r} hintId={hintId} threadId={c.id} isAdmin={isAdmin} locked={locked} isReply />
+                ))}
+              </ol>
+            )}
+            {replying && <CommentForm hintId={hintId} parentId={threadId} initialText={`@${c.authorUsername} `} onCancel={() => setReplying(false)} />}
           </div>
         )}
       </div>
@@ -252,7 +277,7 @@ function Comment({ c, isAdmin }: { c: HintComment; isAdmin: boolean }) {
   );
 }
 
-function CommentForm({ hintId }: { hintId: string }) {
+function CommentForm({ hintId, parentId, initialText, onCancel }: { hintId: string; parentId?: string; initialText?: string; onCancel?: () => void }) {
   const [state, action, pending] = useActionState(commentAction, {});
   // Every result remounts the composer: empty after a success, the typed text after an error.
   const [seen, setSeen] = useState(state);
@@ -263,14 +288,14 @@ function CommentForm({ hintId }: { hintId: string }) {
   }
   return (
     <div>
-      <Composer key={round} hintId={hintId} action={action} pending={pending} values={state.values} />
+      <Composer key={round} hintId={hintId} parentId={parentId} initialText={state.success ? "" : initialText} onCancel={onCancel} action={action} pending={pending} values={state.values} />
       <FormMessage error={state.error} success={state.success} />
     </div>
   );
 }
 
-function Composer({ hintId, action, pending, values }: { hintId: string; action: (f: FormData) => void; pending: boolean; values?: Record<string, string> }) {
-  const [text, setText] = useState(values?.body ?? "");
+function Composer({ hintId, parentId, initialText = "", onCancel, action, pending, values }: { hintId: string; parentId?: string; initialText?: string; onCancel?: () => void; action: (f: FormData) => void; pending: boolean; values?: Record<string, string> }) {
+  const [text, setText] = useState(values?.body ?? initialText);
   const [guess, setGuess] = useState(values?.guess === "true");
   const startGuess = () => {
     setGuess(true);
@@ -280,6 +305,7 @@ function Composer({ hintId, action, pending, values }: { hintId: string; action:
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="hintId" value={hintId} />
+      {parentId && <input type="hidden" name="parentId" value={parentId} />}
       <input type="hidden" name="guess" value={String(guess)} />
       <MentionTextarea
         name="body"
@@ -301,7 +327,12 @@ function Composer({ hintId, action, pending, values }: { hintId: string; action:
         >
           <Search className="size-4" aria-hidden /> {guess ? "It's a guess" : "Make a guess"}
         </button>
-        <Button type="submit" size="sm" disabled={pending || !text.trim()} className="ml-auto min-h-10">
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="ml-auto inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-muted transition hover:bg-pine/8 hover:text-pine">
+            <X className="size-4" aria-hidden /> Cancel
+          </button>
+        )}
+        <Button type="submit" size="sm" disabled={pending || !text.trim()} className={`${onCancel ? "" : "ml-auto "}min-h-10`}>
           <Send className="size-4" aria-hidden />
           {pending ? "Posting…" : guess ? "Post guess" : "Post"}
         </Button>

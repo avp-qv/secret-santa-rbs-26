@@ -44,6 +44,8 @@ export type HintComment = {
   body: string;
   isGuess: boolean;
   createdAt: Date;
+  /** The top-level comment this replies to, or null. */
+  parentId: string | null;
   /** The caller wrote it (comments are signed, so this reveals nothing). */
   mine: boolean;
   /** Only admins and the comment's author ever get true. */
@@ -130,7 +132,7 @@ export async function getHintBoard(user: SessionUser): Promise<HintBoard> {
     gen
       ? db()<(HintComment & { hintId: string })[]>`
           SELECT c.id, c.hint_id AS "hintId", u.display_name AS "authorName", u.username AS "authorUsername",
-                 c.body, c.is_guess AS "isGuess", c.created_at AS "createdAt",
+                 c.body, c.is_guess AS "isGuess", c.created_at AS "createdAt", c.parent_id AS "parentId",
                  (c.author_id = ${user.id}) AS mine, (c.hidden_at IS NOT NULL) AS hidden
           FROM hint_comments c JOIN hints h ON h.id = c.hint_id JOIN users u ON u.id = c.author_id
           WHERE h.generation_id = ${gen} ${isAdmin ? db()`` : db()`AND (c.hidden_at IS NULL OR c.author_id = ${user.id})`}
@@ -264,8 +266,10 @@ const commentSchema = z
  * Adds a signed comment (or guess) under a hint anyone can see. A guess must
  * @mention a suspect other than the hint's own recipient.
  */
-export async function addHintComment(user: SessionUser, rawHintId: unknown, rawBody: unknown, isGuess: boolean): Promise<void> {
+export async function addHintComment(user: SessionUser, rawHintId: unknown, rawBody: unknown, isGuess: boolean, rawParentId: unknown = null): Promise<void> {
   assertMember(user);
+  const parentInput = rawParentId ? idSchema.safeParse(rawParentId) : null;
+  if (parentInput && !parentInput.success) throw new UserError("That comment is already gone.");
   const hintId = idSchema.safeParse(rawHintId);
   if (!hintId.success) throw new UserError("That hint is no longer on the board.");
   const body = commentSchema.safeParse(rawBody);
@@ -282,6 +286,16 @@ export async function addHintComment(user: SessionUser, rawHintId: unknown, rawB
       FOR SHARE OF h`;
     if (!hint) throw new UserError("That hint is no longer on the board.");
 
+    // Replies to replies attach to the top-level comment.
+    let parentId: string | null = null;
+    if (parentInput?.success) {
+      const [parent] = await tx<{ id: string }[]>`
+        SELECT COALESCE(parent_id, id) AS id FROM hint_comments
+        WHERE id = ${parentInput.data} AND hint_id = ${hintId.data} AND hidden_at IS NULL`;
+      if (!parent) throw new UserError("That comment is already gone.");
+      parentId = parent.id;
+    }
+
     if (isGuess) {
       const active = new Set(
         (await tx<{ username: string }[]>`SELECT username FROM users WHERE status = 'active'`).map((u) => u.username),
@@ -293,12 +307,13 @@ export async function addHintComment(user: SessionUser, rawHintId: unknown, rawB
     // A double click or a retry posts once.
     const [dup] = await tx`
       SELECT 1 FROM hint_comments
-      WHERE hint_id = ${hintId.data} AND author_id = ${user.id} AND body = ${body.data} AND created_at > now() - interval '10 minutes'`;
+      WHERE hint_id = ${hintId.data} AND author_id = ${user.id} AND body = ${body.data}
+        AND parent_id IS NOT DISTINCT FROM ${parentId}::uuid AND created_at > now() - interval '10 minutes'`;
     if (dup) throw new UserError("You've just posted that.");
 
     await tx`
-      INSERT INTO hint_comments (hint_id, author_id, is_guess, body)
-      VALUES (${hintId.data}, ${user.id}, ${isGuess}, ${body.data})`;
+      INSERT INTO hint_comments (hint_id, author_id, is_guess, body, parent_id)
+      VALUES (${hintId.data}, ${user.id}, ${isGuess}, ${body.data}, ${parentId})`;
   });
 }
 

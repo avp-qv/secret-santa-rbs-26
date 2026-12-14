@@ -319,6 +319,27 @@ describe("comments and guesses", () => {
     expect((await getHintBoard(child)).hints[0].comments.map((c) => c.isGuess)).toEqual([true]);
   });
 
+  it("replies attach to the top-level comment, reject bad parents and go with it when deleted", async () => {
+    const { hint } = await boardWithHint();
+    const [a, b] = players.filter((p) => p.role !== "admin");
+    await addHintComment(a, hint.id, "Top level", false);
+    const [top] = (await getHintBoard(a)).hints[0].comments;
+    expect(top.parentId).toBeNull();
+
+    await addHintComment(b, hint.id, `@${a.username} agreed`, false, top.id);
+    const [, reply] = (await getHintBoard(a)).hints[0].comments;
+    expect(reply.parentId).toBe(top.id);
+    // A reply to a reply is flattened under the same top-level comment.
+    await addHintComment(a, hint.id, "Thanks", false, reply.id);
+    expect((await getHintBoard(a)).hints[0].comments.map((c) => c.parentId)).toEqual([null, top.id, top.id]);
+
+    await expect(addHintComment(a, hint.id, "Orphan", false, "not-a-uuid")).rejects.toThrow("already gone");
+    await expect(addHintComment(a, hint.id, "Orphan", false, crypto.randomUUID())).rejects.toThrow("already gone");
+
+    await deleteMyHintComment(a, top.id);
+    expect((await getHintBoard(a)).hints[0].comments).toEqual([]);
+  });
+
   it("validates, de-duplicates and only lets authors delete their own", async () => {
     const { hint } = await boardWithHint();
     const [a, b] = players.filter((p) => p.role !== "admin");

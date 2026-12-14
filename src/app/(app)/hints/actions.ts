@@ -52,9 +52,9 @@ export async function commentAction(_prev: ActionState, form: FormData): Promise
   return runAction(
     "hints.comment",
     async () => {
-      await addHintComment(user, form.get("hintId"), form.get("body"), form.get("guess") === "true");
+      await addHintComment(user, form.get("hintId"), form.get("body"), form.get("guess") === "true", form.get("parentId"));
       revalidatePath("/hints");
-      return { success: form.get("guess") === "true" ? "Guess locked in! 🔍" : "Comment posted." };
+      return { success: form.get("guess") === "true" ? "Guess locked in! 🔍" : form.get("parentId") ? "Reply posted." : "Comment posted." };
     },
     { form, fields: ["body", "guess"] },
   );
