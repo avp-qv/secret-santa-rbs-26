@@ -68,7 +68,7 @@ describe("thanks wall", () => {
     expect(forA.find((n) => n.body === "Loved the chocolates")?.author.username).toBe(b.username);
     expect(forA.find((n) => n.body === "Thank you for the mug!")?.author.username).toBe(a.username);
     // The wall names the thanker, never anyone's Santa.
-    expect(Object.keys(forA[0]).sort()).toEqual(["author", "body", "createdAt", "id", "image", "mine"]);
+    expect(Object.keys(forA[0]).sort()).toEqual(["author", "body", "createdAt", "id", "images", "mine"]);
   });
 
   it("rejects empty and too long notes and keeps markup as plain text", async () => {
@@ -117,20 +117,21 @@ describe("thanks wall", () => {
 
     it("stores an optional picture, serves it to members and removes it with the note", async () => {
       await postThanks(a, "No picture");
-      await postThanks(a, "Look at this mug!", webp());
+      await postThanks(a, "Look at this mug!", [webp()]);
       const notes = await listThanks(b);
-      expect(notes.find((n) => n.body === "No picture")?.image).toBeNull();
+      expect(notes.find((n) => n.body === "No picture")?.images).toEqual([]);
       const withPic = notes.find((n) => n.body === "Look at this mug!")!;
-      expect(withPic.image).toMatch(/^\/thanks-image\/[0-9a-f-]{36}\.webp$/);
+      expect(withPic.images).toHaveLength(1);
+      expect(withPic.images[0]).toMatch(/^\/thanks-image\/[0-9a-f-]{36}\.webp$/);
 
-      const found = await findThanksImage(b, withPic.image!.replace("/thanks-image/", ""));
+      const found = await findThanksImage(b, withPic.images[0].replace("/thanks-image/", ""));
       expect(found?.type).toBe("image/webp");
       expect(bucket.has(found!.key)).toBe(true);
       expect(await findThanksImage(b, "../wishes/x.webp")).toBeNull();
 
       await deleteThanks(a, withPic.id);
       expect(bucket.has(found!.key)).toBe(false);
-      expect(await findThanksImage(b, withPic.image!.replace("/thanks-image/", ""))).toBeNull();
+      expect(await findThanksImage(b, withPic.images[0].replace("/thanks-image/", ""))).toBeNull();
     });
 
     it("accepts a picture right at the 30 KB limit and rejects one byte over", async () => {
@@ -139,13 +140,27 @@ describe("thanks wall", () => {
         bytes.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
         return new Blob([bytes]);
       };
-      await postThanks(a, "Exactly at the limit", sized(MAX_IMAGE_BYTES));
-      await expect(postThanks(a, "One byte over", sized(MAX_IMAGE_BYTES + 1))).rejects.toThrow("too big");
+      await postThanks(a, "Exactly at the limit", [sized(MAX_IMAGE_BYTES)]);
+      await expect(postThanks(a, "One byte over", [sized(MAX_IMAGE_BYTES + 1)])).rejects.toThrow("too big");
+    });
+
+    it("keeps up to two pictures in order, removes them all with the note, and rejects a third", async () => {
+      await postThanks(a, "Two gifts", [webp(), webp()]);
+      const [note] = await listThanks(b);
+      expect(note.images).toHaveLength(2);
+      const keys = await Promise.all(note.images.map(async (i) => (await findThanksImage(b, i.replace("/thanks-image/", "")))!.key));
+      expect(keys.every((k) => bucket.has(k))).toBe(true);
+
+      await expect(postThanks(a, "Three gifts", [webp(), webp(), webp()])).rejects.toThrow("up to 2 pictures");
+      expect(bucket.size).toBe(2);
+
+      await deleteThanks(a, note.id);
+      expect(bucket.size).toBe(0);
     });
 
     it("rejects files that aren't a picture or are too big, without leaving anything behind", async () => {
-      await expect(postThanks(a, "Hi", new Blob(["hello"], { type: "image/webp" }))).rejects.toThrow("isn't a picture");
-      await expect(postThanks(a, "Hi", new Blob([new Uint8Array(40 * 1024)]))).rejects.toThrow("too big");
+      await expect(postThanks(a, "Hi", [new Blob(["hello"], { type: "image/webp" })])).rejects.toThrow("isn't a picture");
+      await expect(postThanks(a, "Hi", [new Blob([new Uint8Array(40 * 1024)])])).rejects.toThrow("too big");
       expect(await listThanks(a)).toEqual([]);
       expect(bucket.size).toBe(0);
     });

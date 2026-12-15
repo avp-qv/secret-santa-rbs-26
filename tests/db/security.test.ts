@@ -55,6 +55,7 @@ describe("schema", () => {
       "messages",
       "rate_limits",
       "sessions",
+      "thanks_images",
       "thanks_notes",
       "user_notices",
       "users",

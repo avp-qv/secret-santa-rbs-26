@@ -22,3 +22,6 @@ export function sniffImageType(bytes: Uint8Array): ImageType | null {
 
 /** Pictures per wish. */
 export const MAX_IMAGES = 3;
+
+/** Pictures per thank-you note. */
+export const MAX_THANKS_IMAGES = 2;

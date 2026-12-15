@@ -68,11 +68,15 @@ export default async function ThanksPage() {
                   <span aria-hidden className={`absolute -top-2 left-1/2 h-5 w-16 -translate-x-1/2 -rotate-2 ${TAPE[i % TAPE.length]}`} />
                   <p className="font-script text-2xl text-santa">Dear Santa,</p>
                   <p className="mt-1 break-words whitespace-pre-wrap">{n.body}</p>
-                  {n.image && (
-                    <a href={n.image} target="_blank" rel="noreferrer" className="mt-3 flex justify-center rounded-lg border-4 border-white bg-white/70 shadow-[var(--shadow-soft)] ring-1 ring-gold/40" aria-label={`Open the picture of the gift ${n.author.displayName} got`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- our own small, private image */}
-                      <img src={n.image} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="block h-auto max-h-80 w-auto max-w-full rounded object-contain" />
-                    </a>
+                  {n.images.length > 0 && (
+                    <div className={`mt-3 grid gap-2 ${n.images.length > 1 ? "grid-cols-2" : ""}`}>
+                      {n.images.map((src, k) => (
+                        <a key={src} href={src} target="_blank" rel="noreferrer" className="flex justify-center rounded-lg border-4 border-white bg-white/70 shadow-[var(--shadow-soft)] ring-1 ring-gold/40" aria-label={`Open picture ${k + 1} of the gift ${n.author.displayName} got`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- our own small, private image */}
+                          <img src={src} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="block h-auto max-h-80 w-auto max-w-full rounded object-contain" />
+                        </a>
+                      ))}
+                    </div>
                   )}
                   <p className="mt-3 flex items-start gap-1.5 text-sm text-muted">
                     <Heart className="mt-1.5 size-4 shrink-0 fill-santa text-santa" aria-hidden />

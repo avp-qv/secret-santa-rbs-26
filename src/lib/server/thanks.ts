@@ -8,7 +8,8 @@ import { logUnexpected, UserError } from "./errors";
 import { assertMember } from "./guards";
 import { hitRateLimit, RATE_LIMITS } from "./rate-limit";
 import { multiLine } from "./text";
-import { discardImages, readImageUpload, storeImage } from "./wish-images";
+import { MAX_THANKS_IMAGES } from "../wish-image";
+import { discardImages, readImageUploads, storeImage } from "./wish-images";
 
 // The "Thanks, Santa" wall. Notes are signed by the person saying thanks and
 // addressed to "Santa", so everyone sees who thanked their Santa, but the Santa
@@ -19,8 +20,8 @@ export const THANKS_MAX = 500;
 export type ThanksNote = {
   id: string;
   body: string;
-  /** The optional picture of the gift, as an app address. */
-  image: string | null;
+  /** The optional pictures of the gift, as app addresses. */
+  images: string[];
   createdAt: Date;
   mine: boolean;
   author: { username: string; displayName: string };
@@ -37,7 +38,7 @@ export async function findThanksImage(user: SessionUser, name: string): Promise<
   assertMember(user);
   const key = `thanks/${name}`;
   if (!KEY_RE.test(key)) return null;
-  const [row] = await db()<{ key: string; type: string }[]>`SELECT image_key AS key, image_type AS type FROM thanks_notes WHERE image_key = ${key}`;
+  const [row] = await db()<{ key: string; type: string }[]>`SELECT key, type FROM thanks_images WHERE key = ${key}`;
   return row ?? null;
 }
 
@@ -54,37 +55,43 @@ export async function thanksOpen(): Promise<boolean> {
 
 export async function listThanks(user: SessionUser): Promise<ThanksNote[]> {
   assertMember(user);
-  const rows = await db()<{ id: string; body: string; imageKey: string | null; createdAt: Date; authorId: string; username: string; displayName: string }[]>`
-    SELECT t.id, t.body, t.image_key AS "imageKey", t.created_at AS "createdAt", t.author_id AS "authorId", u.username, u.display_name AS "displayName"
+  const rows = await db()<{ id: string; body: string; imageKeys: string[]; createdAt: Date; authorId: string; username: string; displayName: string }[]>`
+    SELECT t.id, t.body,
+           coalesce((SELECT array_agg(i.key ORDER BY i.position) FROM thanks_images i WHERE i.note_id = t.id), '{}') AS "imageKeys",
+           t.created_at AS "createdAt", t.author_id AS "authorId", u.username, u.display_name AS "displayName"
     FROM thanks_notes t JOIN users u ON u.id = t.author_id
     ORDER BY t.created_at DESC, t.id DESC LIMIT 200`;
-  return rows.map((r) => ({ id: r.id, body: r.body, image: thanksImagePath(r.imageKey), createdAt: r.createdAt, mine: r.authorId === user.id, author: { username: r.username, displayName: r.displayName } }));
+  return rows.map((r) => ({ id: r.id, body: r.body, images: r.imageKeys.map(thanksImagePath).filter((x): x is string => x !== null), createdAt: r.createdAt, mine: r.authorId === user.id, author: { username: r.username, displayName: r.displayName } }));
 }
 
-/** `rawImage` is the optional picture (already shrunk by the browser). */
-export async function postThanks(user: SessionUser, rawBody: unknown, rawImage: unknown = null): Promise<void> {
+/** `rawImages` are the optional pictures (already shrunk by the browser), up to two. */
+export async function postThanks(user: SessionUser, rawBody: unknown, rawImages: unknown[] = []): Promise<void> {
   assertMember(user);
   const body = bodySchema.safeParse(rawBody);
   if (!body.success) throw new UserError(body.error.issues[0]?.message ?? "Invalid note.");
   if (!(await thanksOpen())) throw new UserError("The wall opens once names are drawn.");
-  const upload = await readImageUpload(rawImage);
+  const chosen = rawImages.filter((v) => v instanceof Blob && v.size > 0);
+  if (chosen.length > MAX_THANKS_IMAGES) throw new UserError(`Add up to ${MAX_THANKS_IMAGES} pictures per note.`);
+  const uploads = await readImageUploads(chosen);
   const r = await hitRateLimit(RATE_LIMITS.thanksPerDay, user.id);
   if (!r.allowed) throw new UserError("That's a lot of love for one day! Try again tomorrow.");
-  let stored: Awaited<ReturnType<typeof storeImage>> | null = null;
-  if (upload) {
-    try {
-      stored = await storeImage(upload, "thanks");
-    } catch (err) {
-      logUnexpected("thanks.image", err);
-      throw new UserError("We couldn't save your picture right now. Try again, or post your note without it.");
-    }
+  const stored: Awaited<ReturnType<typeof storeImage>>[] = [];
+  try {
+    for (const upload of uploads) stored.push(await storeImage(upload, "thanks"));
+  } catch (err) {
+    await discardImages(stored.map((s) => s.key));
+    logUnexpected("thanks.image", err);
+    throw new UserError("We couldn't save your pictures right now. Try again, or post your note without them.");
   }
   try {
-    await db()`
-      INSERT INTO thanks_notes (author_id, body, image_key, image_type)
-      VALUES (${user.id}, ${body.data}, ${stored?.key ?? null}, ${stored?.type ?? null})`;
+    await db().begin(async (tx) => {
+      const [note] = await tx<{ id: string }[]>`INSERT INTO thanks_notes (author_id, body) VALUES (${user.id}, ${body.data}) RETURNING id`;
+      if (stored.length > 0) {
+        await tx`INSERT INTO thanks_images ${tx(stored.map((im, position) => ({ key: im.key, note_id: note.id, type: im.type, position })))}`;
+      }
+    });
   } catch (err) {
-    await discardImages([stored?.key]);
+    await discardImages(stored.map((s) => s.key));
     throw err;
   }
 }
@@ -94,13 +101,14 @@ export async function deleteThanks(user: SessionUser, rawId: unknown): Promise<v
   assertMember(user);
   const id = z.uuid().safeParse(rawId);
   if (!id.success) throw new UserError("That note is already gone.");
-  const imageKey = await db().begin(async (tx) => {
-    const [row] = await tx<{ author_id: string; image_key: string | null }[]>`
+  const imageKeys = await db().begin(async (tx) => {
+    const images = await tx<{ key: string }[]>`SELECT key FROM thanks_images WHERE note_id = ${id.data}`;
+    const [row] = await tx<{ author_id: string }[]>`
       DELETE FROM thanks_notes WHERE id = ${id.data} AND (author_id = ${user.id} OR ${user.role === "admin"})
-      RETURNING author_id, image_key`;
+      RETURNING author_id`;
     if (!row) throw new UserError("That note is already gone.");
     if (row.author_id !== user.id) await writeAudit(tx, { actor: user, action: "thanks.deleted" });
-    return row.image_key;
+    return images.map((i) => i.key);
   });
-  await discardImages([imageKey]);
+  await discardImages(imageKeys);
 }
