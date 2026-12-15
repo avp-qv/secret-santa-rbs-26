@@ -72,11 +72,11 @@ export default async function ThanksPage() {
                     // eslint-disable-next-line @next/next/no-img-element -- our own small, private image
                     <img src={n.image} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="mt-3 max-h-72 w-full rounded-lg border-4 border-white object-cover shadow-[var(--shadow-soft)] ring-1 ring-gold/40" />
                   )}
-                  <p className="mt-3 flex items-center gap-1.5 text-right text-sm text-muted">
-                    <Heart className="size-4 fill-santa text-santa" aria-hidden />
-                    <span className="font-script text-xl text-pine">with love, {n.author.displayName}</span>
+                  <p className="mt-3 flex items-start gap-1.5 text-sm text-muted">
+                    <Heart className="mt-1.5 size-4 shrink-0 fill-santa text-santa" aria-hidden />
+                    <span className="min-w-0 font-script text-xl break-words text-pine">with love, {n.author.displayName}</span>
                   </p>
-                  <div className="mt-2 flex items-center justify-between text-xs text-muted">
+                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
                     <span>{formatDateTimeIST(n.createdAt)}</span>
                     {(n.mine || isAdmin) && (
                       <ConfirmForm
@@ -88,7 +88,7 @@ export default async function ThanksPage() {
                         }}
                       >
                         <input type="hidden" name="noteId" value={n.id} />
-                        <button type="submit" className="min-h-8 cursor-pointer font-bold transition hover:text-santa">
+                        <button type="submit" className="-mr-2 min-h-11 cursor-pointer px-2 font-bold transition hover:text-santa">
                           Delete
                         </button>
                       </ConfirmForm>

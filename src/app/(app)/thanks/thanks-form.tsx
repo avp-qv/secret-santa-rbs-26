@@ -105,11 +105,11 @@ export function ThanksForm() {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending || working || text.trim() === ""}>
+        <Button type="submit" className="w-full sm:w-auto" disabled={pending || working || text.trim() === ""}>
           <Heart className="size-4" aria-hidden />
           {pending ? "Posting…" : "Post my thank-you"}
         </Button>
-        <span className="text-xs text-muted">{text.length}/{MAX}. Notes show your name and are visible to everyone.</span>
+        <span className="basis-full text-xs text-muted sm:basis-auto">{text.length}/{MAX}. Notes show your name and are visible to everyone.</span>
         <FormMessage error={state.error} success={state.success} />
       </div>
     </form>
