@@ -4,7 +4,7 @@ import type { SessionUser } from "./auth/sessions";
 import { writeAudit } from "./audit";
 import { db } from "./db";
 import { DRAWN_STATES, peekEvent } from "./draw/state";
-import { UserError } from "./errors";
+import { logUnexpected, UserError } from "./errors";
 import { assertMember } from "./guards";
 import { hitRateLimit, RATE_LIMITS } from "./rate-limit";
 import { multiLine } from "./text";
@@ -70,7 +70,15 @@ export async function postThanks(user: SessionUser, rawBody: unknown, rawImage: 
   const upload = await readImageUpload(rawImage);
   const r = await hitRateLimit(RATE_LIMITS.thanksPerDay, user.id);
   if (!r.allowed) throw new UserError("That's a lot of love for one day! Try again tomorrow.");
-  const stored = upload ? await storeImage(upload, "thanks") : null;
+  let stored: Awaited<ReturnType<typeof storeImage>> | null = null;
+  if (upload) {
+    try {
+      stored = await storeImage(upload, "thanks");
+    } catch (err) {
+      logUnexpected("thanks.image", err);
+      throw new UserError("We couldn't save your picture right now. Try again, or post your note without it.");
+    }
+  }
   try {
     await db()`
       INSERT INTO thanks_notes (author_id, body, image_key, image_type)
