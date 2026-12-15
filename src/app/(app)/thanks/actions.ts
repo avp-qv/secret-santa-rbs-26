@@ -10,7 +10,7 @@ export async function postThanksAction(_prev: ActionState, form: FormData): Prom
   return runAction(
     "thanks.post",
     async () => {
-      await postThanks(user, form.get("body"));
+      await postThanks(user, form.get("body"), form.get("image"));
       revalidatePath("/thanks");
       return { success: "Your note is on the wall. Santa will smile. 💖" };
     },

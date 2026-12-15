@@ -44,8 +44,8 @@ export async function readImageUploads(values: unknown[]): Promise<ImageUpload[]
   return out;
 }
 
-export async function storeImage(image: { bytes: Uint8Array; type: ImageType }): Promise<StoredImage> {
-  const key = `wishes/${randomUUID()}.${IMAGE_EXT[image.type]}`;
+export async function storeImage(image: { bytes: Uint8Array; type: ImageType }, folder: "wishes" | "thanks" = "wishes"): Promise<StoredImage> {
+  const key = `${folder}/${randomUUID()}.${IMAGE_EXT[image.type]}`;
   await putObject(key, image.bytes, image.type);
   return { key, type: image.type };
 }

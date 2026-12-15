@@ -67,6 +67,10 @@ export default async function ThanksPage() {
                   <span aria-hidden className={`absolute -top-2 left-1/2 h-5 w-16 -translate-x-1/2 -rotate-2 ${TAPE[i % TAPE.length]}`} />
                   <p className="font-script text-2xl text-santa">Dear Santa,</p>
                   <p className="mt-1 break-words whitespace-pre-wrap">{n.body}</p>
+                  {n.image && (
+                    // eslint-disable-next-line @next/next/no-img-element -- our own small, private image
+                    <img src={n.image} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="mt-3 max-h-72 w-full rounded-lg border-4 border-white object-cover shadow-[var(--shadow-soft)] ring-1 ring-gold/40" />
+                  )}
                   <p className="mt-3 flex items-center gap-1.5 text-right text-sm text-muted">
                     <Heart className="size-4 fill-santa text-santa" aria-hidden />
                     <span className="font-script text-xl text-pine">with love, {n.author.displayName}</span>

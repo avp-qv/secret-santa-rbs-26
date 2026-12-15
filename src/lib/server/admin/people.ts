@@ -114,9 +114,10 @@ export async function deleteAccount(actor: SessionUser, userId: unknown, typedUs
     }
     const images = await tx<{ key: string }[]>`
       SELECT i.key FROM wishlist_images i JOIN wishlist_items w ON w.id = i.item_id WHERE w.owner_id = ${target.id}`;
+    const thanks = await tx<{ key: string }[]>`SELECT image_key AS key FROM thanks_notes WHERE author_id = ${target.id} AND image_key IS NOT NULL`;
     await tx`DELETE FROM users WHERE id = ${target.id}`;
     await writeAudit(tx, { actor, action: "user.deleted", target });
-    return images.map((r) => r.key);
+    return [...images, ...thanks].map((r) => r.key);
   });
   // Their wishlist went with the account; now its pictures go from the bucket.
   await discardImages(imageKeys);

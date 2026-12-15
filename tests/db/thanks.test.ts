@@ -1,7 +1,21 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type postgres from "postgres";
+
+// The bucket, in memory.
+const bucket = vi.hoisted(() => new Map<string, { bytes: Uint8Array; type: string }>());
+vi.mock("@/lib/server/storage", () => ({
+  BUCKET: "uploads",
+  putObject: async (key: string, bytes: Uint8Array, type: string) => void bucket.set(key, { bytes, type }),
+  getObject: async (key: string) => {
+    const o = bucket.get(key);
+    if (!o) throw new Error("NoSuchKey");
+    return o.bytes;
+  },
+  deleteObject: async (key: string) => void bucket.delete(key),
+}));
+
 import type { SessionUser } from "@/lib/server/auth/sessions";
-import { deleteThanks, listThanks, postThanks, THANKS_MAX, thanksOpen } from "@/lib/server/thanks";
+import { deleteThanks, findThanksImage, listThanks, postThanks, THANKS_MAX, thanksOpen } from "@/lib/server/thanks";
 import { closeAppDb, ownerSql } from "../helpers/db";
 import { freshEvent, resetEvent } from "../helpers/draw";
 import { makeUser } from "../helpers/users";
@@ -52,7 +66,7 @@ describe("thanks wall", () => {
     expect(forA.find((n) => n.body === "Loved the chocolates")?.author.username).toBe(b.username);
     expect(forA.find((n) => n.body === "Thank you for the mug!")?.author.username).toBe(a.username);
     // The wall names the thanker, never anyone's Santa.
-    expect(Object.keys(forA[0]).sort()).toEqual(["author", "body", "createdAt", "id", "mine"]);
+    expect(Object.keys(forA[0]).sort()).toEqual(["author", "body", "createdAt", "id", "image", "mine"]);
   });
 
   it("rejects empty and too long notes and keeps markup as plain text", async () => {
@@ -94,5 +108,34 @@ describe("thanks wall", () => {
     const pending = await makeUser(owner, { status: "pending" });
     await expect(postThanks(pending, "hi")).rejects.toThrow("can't do that yet");
     await expect(listThanks(pending)).rejects.toThrow("can't do that yet");
+  });
+
+  describe("gift pictures", () => {
+    const webp = () => new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2, 3])], { type: "image/webp" });
+
+    it("stores an optional picture, serves it to members and removes it with the note", async () => {
+      await postThanks(a, "No picture");
+      await postThanks(a, "Look at this mug!", webp());
+      const notes = await listThanks(b);
+      expect(notes.find((n) => n.body === "No picture")?.image).toBeNull();
+      const withPic = notes.find((n) => n.body === "Look at this mug!")!;
+      expect(withPic.image).toMatch(/^\/thanks-image\/[0-9a-f-]{36}\.webp$/);
+
+      const found = await findThanksImage(b, withPic.image!.replace("/thanks-image/", ""));
+      expect(found?.type).toBe("image/webp");
+      expect(bucket.has(found!.key)).toBe(true);
+      expect(await findThanksImage(b, "../wishes/x.webp")).toBeNull();
+
+      await deleteThanks(a, withPic.id);
+      expect(bucket.has(found!.key)).toBe(false);
+      expect(await findThanksImage(b, withPic.image!.replace("/thanks-image/", ""))).toBeNull();
+    });
+
+    it("rejects files that aren't a picture or are too big, without leaving anything behind", async () => {
+      await expect(postThanks(a, "Hi", new Blob(["hello"], { type: "image/webp" }))).rejects.toThrow("isn't a picture");
+      await expect(postThanks(a, "Hi", new Blob([new Uint8Array(40 * 1024)]))).rejects.toThrow("too big");
+      expect(await listThanks(a)).toEqual([]);
+      expect(bucket.size).toBe(0);
+    });
   });
 });
