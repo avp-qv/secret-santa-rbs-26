@@ -16,6 +16,7 @@ vi.mock("@/lib/server/storage", () => ({
 
 import type { SessionUser } from "@/lib/server/auth/sessions";
 import { deleteThanks, findThanksImage, listThanks, postThanks, THANKS_MAX, thanksOpen } from "@/lib/server/thanks";
+import { MAX_IMAGE_BYTES } from "@/lib/wish-image";
 import { closeAppDb, ownerSql } from "../helpers/db";
 import { freshEvent, resetEvent } from "../helpers/draw";
 import { makeUser } from "../helpers/users";
@@ -44,6 +45,7 @@ beforeEach(async () => {
   [, a, b] = e.players;
   await owner`DELETE FROM santa.thanks_notes`;
   await owner`DELETE FROM santa.rate_limits`;
+  bucket.clear();
   await setState("locked");
 });
 
@@ -129,6 +131,16 @@ describe("thanks wall", () => {
       await deleteThanks(a, withPic.id);
       expect(bucket.has(found!.key)).toBe(false);
       expect(await findThanksImage(b, withPic.image!.replace("/thanks-image/", ""))).toBeNull();
+    });
+
+    it("accepts a picture right at the 30 KB limit and rejects one byte over", async () => {
+      const sized = (n: number) => {
+        const bytes = new Uint8Array(n);
+        bytes.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+        return new Blob([bytes]);
+      };
+      await postThanks(a, "Exactly at the limit", sized(MAX_IMAGE_BYTES));
+      await expect(postThanks(a, "One byte over", sized(MAX_IMAGE_BYTES + 1))).rejects.toThrow("too big");
     });
 
     it("rejects files that aren't a picture or are too big, without leaving anything behind", async () => {
