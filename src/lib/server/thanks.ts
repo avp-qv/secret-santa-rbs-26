@@ -96,6 +96,52 @@ export async function postThanks(user: SessionUser, rawBody: unknown, rawImages:
   }
 }
 
+/**
+ * Authors edit their own note: new text, and pictures to keep (by their
+ * /thanks-image/<name>) plus new uploads, up to two in all. Pictures not kept are removed.
+ */
+export async function updateThanks(user: SessionUser, rawId: unknown, rawBody: unknown, rawKeep: unknown[] = [], rawImages: unknown[] = []): Promise<void> {
+  assertMember(user);
+  const id = z.uuid().safeParse(rawId);
+  if (!id.success) throw new UserError("That note is already gone.");
+  const body = bodySchema.safeParse(rawBody);
+  if (!body.success) throw new UserError(body.error.issues[0]?.message ?? "Invalid note.");
+  const keepKeys = [...new Set(rawKeep.filter((v): v is string => typeof v === "string").map((n) => `thanks/${n}`))].filter((k) => KEY_RE.test(k));
+  const chosen = rawImages.filter((v) => v instanceof Blob && v.size > 0);
+  if (keepKeys.length + chosen.length > MAX_THANKS_IMAGES) throw new UserError(`Add up to ${MAX_THANKS_IMAGES} pictures per note.`);
+  const uploads = await readImageUploads(chosen);
+
+  const stored: Awaited<ReturnType<typeof storeImage>>[] = [];
+  try {
+    for (const upload of uploads) stored.push(await storeImage(upload, "thanks"));
+  } catch (err) {
+    await discardImages(stored.map((s) => s.key));
+    logUnexpected("thanks.image", err);
+    throw new UserError("We couldn't save your pictures right now. Try again, or save your note without them.");
+  }
+
+  let removed: string[];
+  try {
+    removed = await db().begin(async (tx) => {
+      const [note] = await tx`SELECT 1 FROM thanks_notes WHERE id = ${id.data} AND author_id = ${user.id} FOR UPDATE`;
+      if (!note) throw new UserError("That note is already gone.");
+      const current = await tx<{ key: string; type: string }[]>`SELECT key, type FROM thanks_images WHERE note_id = ${id.data} ORDER BY position`;
+      const kept = keepKeys.map((k) => current.find((c) => c.key === k)).filter((c): c is { key: string; type: string } => !!c);
+      const finalImages = [...kept, ...stored];
+      await tx`UPDATE thanks_notes SET body = ${body.data} WHERE id = ${id.data}`;
+      await tx`DELETE FROM thanks_images WHERE note_id = ${id.data}`;
+      if (finalImages.length > 0) {
+        await tx`INSERT INTO thanks_images ${tx(finalImages.map((im, position) => ({ key: im.key, note_id: id.data, type: im.type, position })))}`;
+      }
+      return current.filter((c) => !kept.some((k) => k.key === c.key)).map((c) => c.key);
+    });
+  } catch (err) {
+    await discardImages(stored.map((s) => s.key));
+    throw err;
+  }
+  await discardImages(removed);
+}
+
 /** Authors delete their own notes; admins delete any (audited, without the text). */
 export async function deleteThanks(user: SessionUser, rawId: unknown): Promise<void> {
   assertMember(user);

@@ -1,13 +1,12 @@
 import { Heart, Snowflake } from "lucide-react";
 import { Snowfall } from "@/components/festive/effects";
-import { ConfirmForm } from "@/components/confirm-form";
 import { Page } from "@/components/page";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/format";
 import { requireMember } from "@/lib/server/auth/current-user";
 import { listThanks, thanksOpen } from "@/lib/server/thanks";
-import { deleteThanksAction } from "./actions";
 import { ThanksForm } from "./thanks-form";
+import { ThanksNote } from "./thanks-note";
 import "./thanks.css";
 
 export const metadata = { title: "Thanks Santa · RBS Secret Santa" };
@@ -66,40 +65,10 @@ export default async function ThanksPage() {
                   style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
                 >
                   <span aria-hidden className={`absolute -top-2 left-1/2 h-5 w-16 -translate-x-1/2 -rotate-2 ${TAPE[i % TAPE.length]}`} />
-                  <p className="font-script text-2xl text-santa">Dear Santa,</p>
-                  <p className="mt-1 break-words whitespace-pre-wrap">{n.body}</p>
-                  {n.images.length > 0 && (
-                    <div className={`mt-3 grid gap-2 ${n.images.length > 1 ? "grid-cols-2" : ""}`}>
-                      {n.images.map((src, k) => (
-                        <a key={src} href={src} target="_blank" rel="noreferrer" className="flex justify-center rounded-lg border-4 border-white bg-white/70 shadow-[var(--shadow-soft)] ring-1 ring-gold/40" aria-label={`Open picture ${k + 1} of the gift ${n.author.displayName} got`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- our own small, private image */}
-                          <img src={src} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="block h-auto max-h-80 w-auto max-w-full rounded object-contain" />
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                  <p className="mt-3 flex items-start gap-1.5 text-sm text-muted">
-                    <Heart className="mt-1.5 size-4 shrink-0 fill-santa text-santa" aria-hidden />
-                    <span className="min-w-0 font-script text-xl break-words text-pine">with love, {n.author.displayName}</span>
-                  </p>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
-                    <span>{formatDateTimeIST(n.createdAt)}</span>
-                    {(n.mine || isAdmin) && (
-                      <ConfirmForm
-                        action={deleteThanksAction}
-                        confirm={{
-                          title: n.mine ? "Delete your thank-you note?" : "Delete this note?",
-                          message: "It's removed from the wall, with its picture. This can't be undone.",
-                          confirmLabel: "Delete note",
-                        }}
-                      >
-                        <input type="hidden" name="noteId" value={n.id} />
-                        <button type="submit" className="-mr-2 min-h-11 cursor-pointer px-2 font-bold transition hover:text-santa">
-                          Delete
-                        </button>
-                      </ConfirmForm>
-                    )}
-                  </div>
+                  <ThanksNote
+                    note={{ id: n.id, body: n.body, images: n.images, authorName: n.author.displayName, when: formatDateTimeIST(n.createdAt), mine: n.mine }}
+                    canDelete={n.mine || isAdmin}
+                  />
                 </li>
               ))}
             </ul>

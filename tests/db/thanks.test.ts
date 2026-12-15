@@ -15,7 +15,7 @@ vi.mock("@/lib/server/storage", () => ({
 }));
 
 import type { SessionUser } from "@/lib/server/auth/sessions";
-import { deleteThanks, findThanksImage, listThanks, postThanks, THANKS_MAX, thanksOpen } from "@/lib/server/thanks";
+import { deleteThanks, findThanksImage, listThanks, postThanks, THANKS_MAX, thanksOpen, updateThanks } from "@/lib/server/thanks";
 import { MAX_IMAGE_BYTES } from "@/lib/wish-image";
 import { closeAppDb, ownerSql } from "../helpers/db";
 import { freshEvent, resetEvent } from "../helpers/draw";
@@ -155,6 +155,35 @@ describe("thanks wall", () => {
       expect(bucket.size).toBe(2);
 
       await deleteThanks(a, note.id);
+      expect(bucket.size).toBe(0);
+    });
+
+    it("lets only the author edit: new text, kept and removed pictures, new uploads", async () => {
+      await postThanks(a, "First draft", [webp(), webp()]);
+      const [note] = await listThanks(a);
+      const [first, second] = note.images.map((i) => i.replace("/thanks-image/", ""));
+      const keyOf = async (name: string) => (await findThanksImage(a, name))!.key;
+      const [firstKey, secondKey] = [await keyOf(first), await keyOf(second)];
+
+      await expect(updateThanks(b, note.id, "Hijacked", [first])).rejects.toThrow("already gone");
+      await expect(updateThanks(admin, note.id, "Hijacked", [first])).rejects.toThrow("already gone");
+      await expect(updateThanks(a, note.id, " ", [first])).rejects.toThrow("few words");
+      await expect(updateThanks(a, note.id, "Too many", [first, second], [webp()])).rejects.toThrow("up to 2 pictures");
+      expect(bucket.size).toBe(2);
+
+      // Keep the second picture, drop the first, add a new one.
+      await updateThanks(a, note.id, "Final draft", [second], [webp()]);
+      const [edited] = await listThanks(b);
+      expect(edited.body).toBe("Final draft");
+      expect(edited.images).toHaveLength(2);
+      expect(edited.images[0]).toBe(`/thanks-image/${second}`);
+      expect(bucket.has(firstKey)).toBe(false);
+      expect(bucket.has(secondKey)).toBe(true);
+      expect(bucket.size).toBe(2);
+
+      // Dropping every picture leaves a text-only note.
+      await updateThanks(a, note.id, "Just words");
+      expect((await listThanks(a))[0].images).toEqual([]);
       expect(bucket.size).toBe(0);
     });
 
