@@ -69,8 +69,10 @@ export default async function ThanksPage() {
                   <p className="font-script text-2xl text-santa">Dear Santa,</p>
                   <p className="mt-1 break-words whitespace-pre-wrap">{n.body}</p>
                   {n.image && (
-                    // eslint-disable-next-line @next/next/no-img-element -- our own small, private image
-                    <img src={n.image} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="mt-3 max-h-72 w-full rounded-lg border-4 border-white object-cover shadow-[var(--shadow-soft)] ring-1 ring-gold/40" />
+                    <a href={n.image} target="_blank" rel="noreferrer" className="mt-3 flex justify-center rounded-lg border-4 border-white bg-white/70 shadow-[var(--shadow-soft)] ring-1 ring-gold/40" aria-label={`Open the picture of the gift ${n.author.displayName} got`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- our own small, private image */}
+                      <img src={n.image} alt={`The gift ${n.author.displayName} got`} loading="lazy" className="block h-auto max-h-80 w-auto max-w-full rounded object-contain" />
+                    </a>
                   )}
                   <p className="mt-3 flex items-start gap-1.5 text-sm text-muted">
                     <Heart className="mt-1.5 size-4 shrink-0 fill-santa text-santa" aria-hidden />
