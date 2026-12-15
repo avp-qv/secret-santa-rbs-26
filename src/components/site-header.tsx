@@ -6,12 +6,12 @@ import { MainNav, MobileNav, UserMenu } from "./site-nav";
 
 function Brand() {
   return (
-    <Link href="/" className="mr-auto inline-flex shrink-0 items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
-      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10">
+    <Link href="/" className="mr-auto inline-flex min-w-0 items-center gap-2 rounded-xl px-1 transition duration-200 hover:opacity-90">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 sm:size-10">
         <TreeLogo className="size-7" />
       </span>
-      <span className="leading-none">
-        <span className="block font-script text-2xl whitespace-nowrap text-cream">Secret Santa</span>
+      <span className="min-w-0 leading-none">
+        <span className="block truncate font-script text-xl whitespace-nowrap text-cream sm:text-2xl">Secret Santa</span>
         <span className="block text-[10px] font-bold tracking-[0.2em] text-gold uppercase">RBS · 2026</span>
       </span>
     </Link>
@@ -23,9 +23,9 @@ export function SiteHeaderFallback() {
   return (
     <header style={{ viewTransitionName: "site-header" }} className="relative z-40">
       <div className="bg-gradient-to-b from-pine-deep to-pine text-cream">
-        <div className="relative mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 sm:px-5">
+        <div className="relative mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-5 2xl:max-w-[96rem]">
           <Brand />
-          <span aria-hidden className="hidden gap-2 lg:flex">
+          <span aria-hidden className="hidden gap-2 min-[1100px]:flex">
             {[64, 72, 60, 76, 58].map((w, i) => (
               <span key={i} className="h-9 animate-pulse rounded-xl bg-white/10" style={{ width: w }} />
             ))}
@@ -53,10 +53,10 @@ export function SiteHeader({
     // Named so page transitions leave the header in place.
     <header style={{ viewTransitionName: "site-header" }} className="relative z-40">
       <div className="bg-gradient-to-b from-pine-deep to-pine text-cream">
-        <nav aria-label="Main" className="relative mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 sm:px-5">
+        <nav aria-label="Main" className="relative mx-auto flex max-w-7xl items-center gap-1 px-3 py-2.5 sm:gap-2 sm:px-5 2xl:max-w-[96rem]">
           <Brand />
           <MainNav unread={unread} />
-          <div className="ml-1 flex items-center gap-1">
+          <div className="flex shrink-0 items-center sm:ml-1 sm:gap-1">
             <EffectsToggle />
             <UserMenu name={name} isAdmin={isAdmin} />
             <MobileNav unread={unread} isAdmin={isAdmin} />

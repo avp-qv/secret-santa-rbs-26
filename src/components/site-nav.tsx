@@ -50,8 +50,8 @@ function Count({ n }: { n: number }) {
 export function MainNav({ unread }: { unread: number }) {
   const pathname = usePathname();
   return (
-    // Labels never wrap. Between lg and xl the icons drop out so everything fits on one line.
-    <ul className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+    // Nine tabs need about 1050px without icons: the bar shows from 1100px, and the icons only from 2xl (where the header is wider).
+    <ul className="hidden min-w-0 items-center gap-0.5 min-[1100px]:flex 2xl:gap-1">
       {NAV.map(({ href, label, icon: Icon, match }) => {
         const on = match(pathname);
         return (
@@ -59,11 +59,11 @@ export function MainNav({ unread }: { unread: number }) {
             <Link
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`relative inline-flex min-h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap transition duration-200 ease-out-soft xl:px-3 ${
+              className={`relative inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold whitespace-nowrap transition duration-200 ease-out-soft 2xl:px-3 ${
                 on ? "bg-white/12 text-gold" : "text-cream/85 hover:bg-white/8 hover:text-cream"
               }`}
             >
-              <Icon className="hidden size-4 shrink-0 xl:block" aria-hidden />
+              <Icon className="hidden size-4 shrink-0 2xl:block" aria-hidden />
               {label}
               {href === "/messages" && <Count n={unread} />}
             </Link>
@@ -81,7 +81,7 @@ export function MobileNav({ unread, isAdmin }: { unread: number; isAdmin: boolea
   const ref = useDismiss(open, close);
 
   return (
-    <div ref={ref} className="lg:hidden">
+    <div ref={ref} className="min-[1100px]:hidden">
       <button
         type="button"
         aria-expanded={open}
@@ -144,12 +144,12 @@ export function UserMenu({ name, isAdmin }: { name: string; isAdmin: boolean }) 
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full py-1 pr-2 pl-1 text-cream transition duration-200 ease-out-soft hover:bg-white/10 active:scale-[0.97]"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full py-1 pr-1 pl-1 text-cream sm:pr-2 transition duration-200 ease-out-soft hover:bg-white/10 active:scale-[0.97]"
       >
         <span className="inline-flex size-9 items-center justify-center rounded-full bg-gold font-bold text-pine-deep">{initials}</span>
-        {/* Next to seven tabs there's no room for the name on desktop; the menu shows it. */}
-        <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline lg:sr-only">{name}</span>
-        <ChevronDown className={`size-4 transition duration-200 ${open ? "rotate-180" : ""}`} aria-hidden />
+        {/* Next to nine tabs there's no room for the name on desktop; the menu shows it. */}
+        <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline min-[1100px]:sr-only">{name}</span>
+        <ChevronDown className={`hidden size-4 sm:block transition duration-200 ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       <div
         role="menu"
