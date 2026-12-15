@@ -1,5 +1,6 @@
 import { Heart, Snowflake } from "lucide-react";
 import { Snowfall } from "@/components/festive/effects";
+import { ConfirmForm } from "@/components/confirm-form";
 import { Page } from "@/components/page";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/format";
@@ -78,12 +79,19 @@ export default async function ThanksPage() {
                   <div className="mt-2 flex items-center justify-between text-xs text-muted">
                     <span>{formatDateTimeIST(n.createdAt)}</span>
                     {(n.mine || isAdmin) && (
-                      <form action={deleteThanksAction}>
+                      <ConfirmForm
+                        action={deleteThanksAction}
+                        confirm={{
+                          title: n.mine ? "Delete your thank-you note?" : "Delete this note?",
+                          message: "It's removed from the wall, with its picture. This can't be undone.",
+                          confirmLabel: "Delete note",
+                        }}
+                      >
                         <input type="hidden" name="noteId" value={n.id} />
                         <button type="submit" className="min-h-8 cursor-pointer font-bold transition hover:text-santa">
                           Delete
                         </button>
-                      </form>
+                      </ConfirmForm>
                     )}
                   </div>
                 </li>
